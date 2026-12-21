@@ -19,5 +19,8 @@
   S.colorspace_fragment += `
   { vec3 gc = gl_FragColor.rgb; float gl = dot( gc, vec3( .3, .59, .11 ) ); gc = clamp( mix( vec3( gl ), gc, 1.13 ), 0., 1. ); gl_FragColor.rgb = mix( gc, gc * gc * ( 3. - 2. * gc ), .38 ); }`;
   T.Material.prototype.onBeforeCompile = function (s) { Object.assign(s.uniforms, U); };
+  // On phones most surfaces use simpler (Lambert) lighting: on a small screen it looks nearly the same and costs the graphics chip far less.
+  const LOW = matchMedia('(pointer: coarse)').matches, KEEP = ['color', 'map', 'vertexColors', 'side', 'emissive', 'emissiveIntensity', 'emissiveMap', 'flatShading', 'transparent', 'opacity', 'alphaTest', 'depthWrite', 'fog'];
+  U.mat = o => { if (!LOW) return new T.MeshStandardMaterial(o); const p = {}; for (const k of KEEP) if (o[k] !== undefined) p[k] = o[k]; return new T.MeshLambertMaterial(p); };
   window.LOOK = U;
 })();

@@ -1,4 +1,12 @@
-.DS_Store
-android/build/
-android/GiantLeap.apk
 *.idsig
+*.jks
+*.keystore
+.DS_Store
+GiantLeap-PlayStore.zip
+GiantLeap-signed.aab
+GiantLeap.aab
+android/GiantLeap-signed.aab
+android/GiantLeap.aab
+android/GiantLeap.apk
+android/build/
+build/

@@ -531,7 +531,6 @@
     $('paint').hidden = !model.paint; if (model.paint) $('paints').replaceChildren(...sw(PAINTS, 'Paint', PAINTS.indexOf(save.paint[view] || (view === 'midas' ? PAINTS[1] : view === 'wedge' ? PAINTS[4] : PAINTS[0])), q => { save.paint[view] = q; }));
     $('glows').replaceChildren(...sw(GLOWS, 'Underglow', save.glow, (q, i) => { save.glow = i; }));
     $('dtext').textContent = own ? 'Drive' : 'Test drive'; $('rrt').textContent = 'Tap to go again'; if (!own) $('mission').textContent = `Test drive the ${k.name} for free. You get level 8 upgrades, and nothing is saved.`;
-    $('tmode').textContent = sandbox ? 'Test mode: on' : 'Test mode: off'; $('tmode').setAttribute('aria-pressed', sandbox); $('tmax').hidden = $('tzero').hidden = !sandbox;
     if (sandbox) $('mission').textContent = 'Test mode. Every car and upgrade is free, and your real progress is safe. Turn it off to go back.';
     showMute();
   }
@@ -543,7 +542,7 @@
     const l = C.CARDS.filter(k => sandbox || k.need <= save.cleared), n = sandbox ? l.length : 3, m = []; while (m.length < Math.min(n, l.length)) { const k = sandbox ? l[m.length] : any(l); if (!m.includes(k)) m.push(k); } hand = m; mode = 'wait'; $('home').hidden = $('result').hidden = true; document.body.classList.remove('playing'); $('cards').hidden = false; $('cards').classList.toggle('all', sandbox);
     $('hand').replaceChildren(...m.map((k, i) => { const b = document.createElement('button'); b.className = 'kc'; b.style.setProperty('--c', k.c); b.style.animationDelay = i * .07 + 's'; b.innerHTML = `<svg viewBox="0 0 32 32" aria-hidden="true"><path fill-rule="evenodd" d="${ICON[k.id]}"/></svg><b>${k.name}</b><span>${k.t}</span>`; b.onclick = () => choose(k.id); return b; }));
   }
-  function choose(id) { GESTURES.tilt.start(); SND.init(); SND.gift(); $('cards').hidden = true; if (touch && !document.fullscreenElement && !window.AndroidApp && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); drive(id); }
+  function choose(id) { GESTURES.tilt.start(); SND.init(); SND.gift(); $('cards').hidden = true; if (touch && !document.fullscreenElement && !/GiantLeapApp/.test(navigator.userAgent) && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); drive(id); }
   $('nocard').onclick = () => choose(null); $('cback').onclick = () => { $('cards').hidden = true; toHome(); };
   function toHome() { deal = null; const tried = real && !sandbox ? save.car : null; endTrial(); mode = 'home'; view = save.car; setup(); if (tried) { view = tried; showCar(view); place(0); } $('run').hidden = true; document.body.classList.remove('playing'); chipsClear(); $('home').hidden = false; snap = true; home(); }
   function drive(card) { deal = typeof card === 'string' ? card : null; SND.init(); if (owns(view)) { endTrial(); if (save.car !== view) { save.car = view; store(); } } else startTrial(view); setup(); mode = 'ramp'; $('home').hidden = $('result').hidden = true; $('run').hidden = false; chipsClear(); $('tgt').classList.remove('on'); $('shr').classList.remove('on'); last.coach = null; document.body.classList.add('playing'); GESTURES.tilt.centre(); goalUI(); if (document.activeElement) document.activeElement.blur(); snap = true; for (const k in keys) if (k !== 'U') keys[k] = false; SND.voice('ready'); }
@@ -552,8 +551,6 @@
   $('prev').onclick = () => cyc(-1); $('next').onclick = () => cyc(1);
   $('carBtn').onclick = () => { const k = C.CARS.find(x => x.id === view); SND.init(); if (!save.owned.includes(k.id)) { if (k.need > save.cleared || save.coins < k.price) return; save.coins -= k.price; save.owned.push(k.id); SND.win(); } else SND.click(); save.car = k.id; store(); setup(); W.fx.confetti(c.x + 2, c.y + 2, c.z, 0); home(); };
   const retune = () => { SND.init(); SND.buy(); const id = view; setup(); view = id; showCar(id); place(0); home(); };
-  $('tmode').onclick = () => { const id = view; setSandbox(!sandbox); view = sandbox ? id : save.car; retune(); };
-  $('tmax').onclick = () => { for (const k in save.up) save.up[k] = C.MAX; retune(); }; $('tzero').onclick = () => { for (const k in save.up) save.up[k] = 0; retune(); };
   $('drive').onclick = play; $('rr').onclick = e => e.preventDefault(); $('rg').onclick = () => leave(toHome); 
   const showMute = () => { $('mute').textContent = save.mute ? 'Sound: off' : 'Sound: on'; const t = GESTURES.tilt.ok; $('tiltBtn').hidden = !t; $('tkt').hidden = $('tks').hidden = !t; $('tiltBtn').textContent = save.tilt === false ? 'Tilt: off' : 'Tilt: on'; };
   $('mute').onclick = () => { save.mute = !save.mute; store(); SND.init(); SND.mute(save.mute); showMute(); $('mute').blur(); }; SND.mute(save.mute);
@@ -596,6 +593,7 @@
   addEventListener('visibilitychange', () => { SND.sleep(document.hidden); if (document.hidden && (mode === 'ramp' || mode === 'air' || mode === 'ground')) pause(true); });
 
   // ---------- loop
+  // Frames come at most 60 times a second, so 90 and 120 Hz phones do not draw (and heat up) twice as much.
   let acc = 0, prev = 0; const H = 1 / 120;
   function frame(dt, draw) {
     if (!paused) {
@@ -606,7 +604,7 @@
     }
     if (draw !== false) W.R.render(W.scene, cam);
   }
-  function loop(t) { requestAnimationFrame(loop); const ms = t - prev, dt = Math.min(.05, ms / 1000 || 0); prev = t; if (ms < 200 && !paused) W.pace(ms); frame(dt); }
+  function loop(t) { requestAnimationFrame(loop); if (prev && t - prev < 14) return; const ms = t - prev, dt = Math.min(.05, ms / 1000 || 0); prev = t; if (ms < 200 && !paused) W.pace(ms); frame(dt); }
 
   const start = d => { GESTURES.tilt.start(); SND.load('audio/'); load(d && d.save); $('boot').hidden = true; toHome(); if (!save.runs && !save.cleared) reveal(0, toHome); W.warm(); requestAnimationFrame(loop); requestAnimationFrame(() => requestAnimationFrame(() => console.info('Giant Leap ready in ' + (performance.now() / 1000).toFixed(1) + ' s'))); };
   const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ save: real || save })); if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);

@@ -1,7 +1,7 @@
 // Every car, giant and prop, built from simple shapes in code.
 (function () {
   const T = THREE, mats = {}, V = (x, y, z) => new T.Vector3(x, y, z);
-  const mat = (c, o) => { const k = c + JSON.stringify(o || 0); return mats[k] || (mats[k] = new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.62, metalness: 0 }, o))); };
+  const mat = (c, o) => { const k = c + JSON.stringify(o || 0); return mats[k] || (mats[k] = LOOK.mat(Object.assign({ color: c, roughness: 0.62, metalness: 0 }, o))); };
   const glow = c => mats['g' + c] || (mats['g' + c] = new T.MeshBasicMaterial({ color: c }));
   const gold = () => mat('#ffbf1f', { roughness: 0.28, metalness: 0.35, emissive: '#7a3d00', emissiveIntensity: 0.45 });
   const M = c => c.isMaterial ? c : mat(c);
@@ -25,10 +25,10 @@
   }
 
   // Folds plain coloured meshes into one or two, so a detailed object costs one draw instead of fifty.
-  const oneS = new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, side: T.DoubleSide }), oneB = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide });
+  const oneS = LOOK.mat({ vertexColors: true, roughness: .5, side: T.DoubleSide }), oneB = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide });
   function compact(g, own) {
     g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), sets = { s: [], b: [] }, M = new T.Matrix4(), N = new T.Matrix3(), v = new T.Vector3(), q = new T.Color();
-    g.traverse(m => { if (!m.isMesh || m.isInstancedMesh || m.isSkinnedMesh || !m.visible) return; const a = m.material; if (Array.isArray(a) || a.map || a.transparent) return; if (a.isMeshBasicMaterial) sets.b.push(m); else if (a.isMeshStandardMaterial && !a.isMeshPhysicalMaterial) sets.s.push(m); });
+    g.traverse(m => { if (!m.isMesh || m.isInstancedMesh || m.isSkinnedMesh || !m.visible) return; const a = m.material; if (Array.isArray(a) || a.map || a.transparent) return; if (a.isMeshBasicMaterial) sets.b.push(m); else if ((a.isMeshStandardMaterial || a.isMeshLambertMaterial) && !a.isMeshPhysicalMaterial) sets.s.push(m); });
     for (const k in sets) { const l = sets[k]; if (l.length < 2) continue; const P = [], No = [], Co = []; for (const m of l) { const ge = m.geometry, A = ge.attributes, ix = ge.index, n = ix ? ix.count : A.position.count, a = m.material; M.multiplyMatrices(inv, m.matrixWorld); N.getNormalMatrix(M); const fl = M.determinant() < 0; q.copy(a.color); if (a.emissive) { q.r += a.emissive.r * a.emissiveIntensity; q.g += a.emissive.g * a.emissiveIntensity; q.b += a.emissive.b * a.emissiveIntensity; }
         for (let i = 0; i < n; i++) { const j = fl ? i - i % 3 + 2 - i % 3 : i, e = ix ? ix.getX(j) : j; v.fromBufferAttribute(A.position, e).applyMatrix4(M); P.push(v.x, v.y, v.z); v.fromBufferAttribute(A.normal, e).applyMatrix3(N).normalize(); No.push(v.x, v.y, v.z); const c = A.color && a.vertexColors; Co.push(q.r * (c ? A.color.getX(e) : 1), q.g * (c ? A.color.getY(e) : 1), q.b * (c ? A.color.getZ(e) : 1)); } m.parent.remove(m); if (own && !Object.values(geo).includes(ge)) ge.dispose(); }
       const o = new T.BufferGeometry(); o.setAttribute('position', new T.Float32BufferAttribute(P, 3)); o.setAttribute('normal', new T.Float32BufferAttribute(No, 3)); o.setAttribute('color', new T.Float32BufferAttribute(Co, 3)); const r = new T.Mesh(o, k === 's' ? oneS : oneB); r.castShadow = r.receiveShadow = k === 's'; g.add(r); }

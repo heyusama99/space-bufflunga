@@ -11,7 +11,7 @@
     await Promise.all(names.map(async k => { const b = dec(all[k]); all[k] = null; raw[k] = await new GLTFLoader().parseAsync(b, ''); if (k === 'cash') for (const t of ['king', 'hero']) raw[t] = await new GLTFLoader().parseAsync(b, ''); onProgress(.9 + .1 * ++done / names.length); }));
     onProgress(1);
   }
-  const finish = m => new T.MeshStandardMaterial(Object.assign({ roughness: .68, metalness: 0 }, m));
+  const finish = m => LOOK.mat(Object.assign({ roughness: .68, metalness: 0 }, m));
   // Merge meshes into at most one untextured (vertex coloured) part plus one part per texture.
   function merge(meshes, M) {
     const flat = { p: [], n: [], c: [] }, tex = new Map(), v = new T.Vector3(), N = new T.Matrix3(), w = new T.Matrix4(), wh = new T.Color(1, 1, 1);

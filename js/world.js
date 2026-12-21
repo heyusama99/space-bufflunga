@@ -14,7 +14,7 @@
     { to: 600000, ground: '#f0bd55', side: '#dd9f34', top: '#e8452f', low: '#ffe07a', fog: '#ffd27a', light: '#ffe3a1', glow: '#ffd24a', kind: 'gold', w: { k: 4, c: '#ffe98a', n: 1, s: .8, v: [1, -3, .5], sway: 3 } },
   ].map((z, i, a) => Object.assign(z, { from: i ? a[i - 1].to : -2500, i }));
   const zoneAt = x => ZONES.find(z => x < z.to) || ZONES[9];
-  const LOW = matchMedia('(pointer: coarse)').matches; // phones get lighter scenery and shadows
+  const LOW = matchMedia('(pointer: coarse)').matches; // phones get lighter scenery and soft blob shadows instead of a shadow map
   const LANE = 14, LAP = CORE.GIANTS[9].x + 2400;
 
   function rng(s) { return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
@@ -35,7 +35,7 @@
 
   function create(canvas) {
     const R = new T.WebGLRenderer({ canvas, antialias: !LOW || devicePixelRatio < 2.5, powerPreference: 'high-performance' });
-    ASSETS.reflections(R); R.shadowMap.enabled = true; R.shadowMap.type = LOW ? T.PCFShadowMap : T.PCFSoftShadowMap; R.toneMapping = T.NoToneMapping;
+    ASSETS.reflections(R); R.shadowMap.enabled = !LOW; R.shadowMap.type = LOW ? T.PCFShadowMap : T.PCFSoftShadowMap; R.toneMapping = T.NoToneMapping;
     const scene = new T.Scene(), cam = new T.PerspectiveCamera(60, 1, 0.5, 11000);
     scene.fog = new T.Fog('#c9efff', 400, 3000);
     const hemi = new T.HemisphereLight('#ffffff', '#a9b58c', 1.75), sun = new T.DirectionalLight('#fff4dc', 2.5);

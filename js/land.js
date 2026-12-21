@@ -111,21 +111,23 @@
     function inst(parts, list, o) { for (const p of parts) { const m = new T.InstancedMesh(p.g, p.mat, list.length); list.forEach((l, i) => { m.setMatrixAt(i, M4.compose(p3.set(l.x, l.y || 0, l.z), Q.setFromAxisAngle(UP, l.r), s3.set(l.s, l.s * (l.t || 1), l.s))); if (o.vary) m.setColorAt(i, tint.setScalar(.84 + hash(i, l.x) * .3)); }); m.receiveShadow = !LOW && !o.small; m.castShadow = !!o.sh; m.computeBoundingSphere(); m.userData = { loop: o.loop || 0, far: o.far || 2600 }; m.visible = false; scene.add(m); chunks.push(m); } }
     const made = (k, a, b) => cache[k + a + b] || (cache[k + a + b] = [{ g: MAKE[k](a, b), mat: leafM }]);
     let signs = [], blobs = []; const clearOf = (x, z, r) => !flats.some(f => Math.hypot(x - f.x, z) < f.r * 1.25 + r);
-    function build(z) {
+    // A land is built a slice at a time (a few milliseconds per frame) so driving into it never stutters.
+    let until = Infinity; const late = () => performance.now() > until;
+    function* build(z) {
       rnd = rng(77 + z.i * 31); signs = []; blobs = [];
       const a = Math.max(z.from, -700), b = Math.min(z.to, END), L = SCENE[z.kind], tot = L.reduce((s, l) => s + l[3], 0), town = z.kind === 'tower' || z.kind === 'city', land = LANDS[z.i], by = {}, loop = z.i === 9 ? GOLD : 0, dry = h => !land.water || h > -.6;
       const put = (id, parts, x, zz, s, r, far, t) => { const y = height(x, zz); if (!dry(y) || x > b - 5) return; const lv = far && Math.abs(zz) > 210 ? 1 : 0; (by[id + lv] = by[id + lv] || { parts: lv ? far : parts, l: [] }).l.push({ x, y: y - .25 * s, z: zz, r, s, t }); if (Math.abs(zz) < 190) blobs.push([x, y, zz, s * 4.2, loop]); };
       const model = (k, x, zz, h, r) => { const far = ASSETS.bake(k, { h: 10, lod: 9 }), near = LOW ? ASSETS.bake(k, { h: 10, lod: 17 }) : ASSETS.bake(k, { h: 10 }); if (clearOf(x, zz, h * .4)) put(k, near, x, zz, h / 10, r, far); };
       const pick = l => { let r = rnd() * l.reduce((s, q) => s + q[q.length - 1], 0); for (const q of l) { r -= q[q.length - 1]; if (r <= 0) return q; } return l[0]; };
       if (town) { // blocks of buildings in rows along the road, taller further back
-        const tall = L.filter(l => l[1] >= 60), low = L.filter(l => l[1] < 60); for (let row = 0; row < (LOW ? 4 : 6); row++) for (const s of [-1, 1]) for (let x = a + rnd() * 20; x < b; ) { const q = pick(row < 2 && low.length ? low : tall.length ? tall : L), h = q[1] + rnd() * (q[2] - q[1]), w = Math.max(30, h * .42) + 10 + rnd() * 26; if (rnd() < .86) { const X = x + w / 2, zz = s * (74 + row * 62 + h * .14 + rnd() * 10); model(q[0], X, zz, h, s < 0 ? 0 : Math.PI); if (z.kind === 'city' && row < 3) signs.push([X + (rnd() - .5) * h * .2, h * (.45 + rnd() * .2), zz - s * h * .24, h * .035 + .8, h * (.3 + rnd() * .3)]); } x += w * (LOW ? 1.25 : 1); }
-      } else { const gap = LOW ? 34 : 22; for (let x = a; x < b; x += gap * (.4 + rnd() * 1.2)) { const q = pick(L), h = q[1] + rnd() * (q[2] - q[1]); model(q[0], x, (rnd() < .5 ? -1 : 1) * (52 + h * .35 + Math.pow(rnd(), 1.7) * 430), h, /house/.test(q[0]) ? (rnd() < .5 ? 0 : Math.PI) : rnd() * 6.28); } }
-      const P = PLANTS[z.i]; if (P.grove.length) for (let x = a; x < b; x += (LOW ? 62 : 40) * (.5 + rnd())) { // trees grow in groves
+        const tall = L.filter(l => l[1] >= 60), low = L.filter(l => l[1] < 60); for (let row = 0; row < (LOW ? 4 : 6); row++) for (const s of [-1, 1]) for (let x = a + rnd() * 20; x < b; ) { if (late()) yield; const q = pick(row < 2 && low.length ? low : tall.length ? tall : L), h = q[1] + rnd() * (q[2] - q[1]), w = Math.max(30, h * .42) + 10 + rnd() * 26; if (rnd() < .86) { const X = x + w / 2, zz = s * (74 + row * 62 + h * .14 + rnd() * 10); model(q[0], X, zz, h, s < 0 ? 0 : Math.PI); if (z.kind === 'city' && row < 3) signs.push([X + (rnd() - .5) * h * .2, h * (.45 + rnd() * .2), zz - s * h * .24, h * .035 + .8, h * (.3 + rnd() * .3)]); } x += w * (LOW ? 1.25 : 1); }
+      } else { const gap = LOW ? 34 : 22; for (let x = a; x < b; x += gap * (.4 + rnd() * 1.2)) { if (late()) yield; const q = pick(L), h = q[1] + rnd() * (q[2] - q[1]); model(q[0], x, (rnd() < .5 ? -1 : 1) * (52 + h * .35 + Math.pow(rnd(), 1.7) * 430), h, /house/.test(q[0]) ? (rnd() < .5 ? 0 : Math.PI) : rnd() * 6.28); } }
+      const P = PLANTS[z.i]; if (P.grove.length) for (let x = a; x < b; x += (LOW ? 62 : 40) * (.5 + rnd())) { if (late()) yield; // trees grow in groves
         const s = rnd() < .5 ? -1 : 1, d = 66 + Math.pow(rnd(), 1.4) * 520, q = pick(P.grove), n = 3 + Math.floor(rnd() * 6), R = 12 + n * 4.5; for (let i = 0; i < n; i++) { const A = rnd() * 6.28, e = Math.sqrt(rnd()) * R, h = q[3] + rnd() * (q[4] - q[3]), X = x + Math.cos(A) * e, Y = s * Math.max(50 + h * .3, d + Math.sin(A) * e); if (clearOf(X, Y, 6)) put(q[0] + q[1], made(q[0], q[1], q[2]), X, Y, h / 10, rnd() * 6.28, null, .85 + rnd() * .35); } }
-      for (const k in by) { const { parts, l } = by[k], n = Math.ceil((b - a) / 900), w = (b - a) / n; for (let i = 0; i < n; i++) { const c = l.filter(q => q.x >= a + i * w && q.x < a + (i + 1) * w); if (c.length) inst(parts, c, { loop, vary: true }); } }
+      for (const k in by) { if (late()) yield; const { parts, l } = by[k], n = Math.ceil((b - a) / 900), w = (b - a) / n; for (let i = 0; i < n; i++) { const c = l.filter(q => q.x >= a + i * w && q.x < a + (i + 1) * w); if (c.length) inst(parts, c, { loop, vary: true }); } }
       // ground cover close to the road
-      const cov = {}, cn = Math.ceil((b - a) / 300), cw = (b - a) / cn; for (let i = 0; i < (b - a) / (LOW ? 5.5 : 2.6); i++) { const q = pick(P.cover), x = a + rnd() * (b - a), zz = (rnd() < .5 ? -1 : 1) * (LANE + 8 + Math.pow(rnd(), 1.5) * 105), y = height(x, zz); if (!dry(y) || !clearOf(x, zz, 2)) continue; const h = q[3] + rnd() * (q[4] - q[3]), id = q[0] + q[1] + '|' + Math.min(cn - 1, Math.floor((x - a) / cw)); (cov[id] = cov[id] || { q, l: [] }).l.push({ x, y: y - .1, z: zz, r: rnd() * 6.28, s: h / 10 }); }
-      for (const k in cov) inst(made(cov[k].q[0], cov[k].q[1], cov[k].q[2]), cov[k].l, { loop, vary: true, small: 1, far: LOW ? 520 : 800 });
+      const cov = {}, cn = Math.ceil((b - a) / 300), cw = (b - a) / cn; for (let i = 0; i < (b - a) / (LOW ? 5.5 : 2.6); i++) { if (i % 64 === 0 && late()) yield; const q = pick(P.cover), x = a + rnd() * (b - a), zz = (rnd() < .5 ? -1 : 1) * (LANE + 8 + Math.pow(rnd(), 1.5) * 105), y = height(x, zz); if (!dry(y) || !clearOf(x, zz, 2)) continue; const h = q[3] + rnd() * (q[4] - q[3]), id = q[0] + q[1] + '|' + Math.min(cn - 1, Math.floor((x - a) / cw)); (cov[id] = cov[id] || { q, l: [] }).l.push({ x, y: y - .1, z: zz, r: rnd() * 6.28, s: h / 10 }); }
+      for (const k in cov) { if (late()) yield; inst(made(cov[k].q[0], cov[k].q[1], cov[k].q[2]), cov[k].l, { loop, vary: true, small: 1, far: LOW ? 380 : 800 }); }
     if (signs.length) { // neon signs in the city: plain bright boxes, no lights needed
       const n = 4, w = signs.length / n, NC = ['#ff3fa4', '#31e3ff', '#ffd21f', '#8dff3a', '#b06bff', '#ff6a3a']; for (let k = 0; k < n; k++) { const l = signs.sort((a, b) => a[0] - b[0]).slice(Math.floor(k * w), Math.floor((k + 1) * w)); if (!l.length) continue; const m = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial({ color: '#ffffff' }), l.length); l.forEach(([x, y, z, a, h], i) => { m.setMatrixAt(i, M4.compose(p3.set(x, y, z), Q.identity(), s3.set(a, h, a * .7))); m.setColorAt(i, tint.set(NC[Math.floor(hash(i, x) * NC.length)])); }); m.computeBoundingSphere(); m.userData = { loop: 0, far: 2600 }; scene.add(m); chunks.push(m); }
     }
@@ -135,11 +137,14 @@
     }
     }
     // The first lands are ready at once. The rest are built one at a time while you are in the garage, or just before you get there.
-    const todo = ZONES.slice(); build(todo.shift()); build(todo.shift()); let wait = .6;
-    function more(dt, x, idle) { if (!todo.length) return; if (todo.some(z => z.from < x + 3300 && z.to > x - 600)) { build(todo.splice(todo.findIndex(z => z.from < x + 3300 && z.to > x - 600), 1)[0]); return; } if (idle && (wait -= dt) < 0) { wait = .25; build(todo.shift()); } }
+    const todo = ZONES.slice(), all = g => { until = Infinity; for (const _ of g); }; all(build(todo.shift())); all(build(todo.shift())); let job = null;
+    function more(x) { // build the nearest unbuilt land a slice per frame; if it is about to come into view, finish it now
+      if (!job) { if (!todo.length) return; const k = todo.findIndex(z => z.from < x + 5200 && z.to > x - 600); const z = todo.splice(k < 0 ? 0 : k, 1)[0]; job = build(z); job.z = z; }
+      until = job.z.from < x + 1800 ? Infinity : performance.now() + (LOW ? 3 : 5); if (job.next().done) job = null;
+    }
     // lamps and marker posts along the road, repeating for ever
     rnd = rng(901);
-    { const A = [], B = [], loop = 12000; for (let x = 40; x < loop + 40; x += 25) for (const s of [-1, 1]) (Math.round((x - 40) / 25) % 4 ? B : A).push({ x, z: s * (RW + 1.6), r: s > 0 ? 0 : Math.PI, s: 1 }); const lm = new T.MeshLambertMaterial({ vertexColors: true }), ga = [{ g: MAKE.lamp(), mat: lm }], gb = [{ g: MAKE.post(), mat: lm }]; for (let i = 0; i < A.length; i += 48) inst(ga, A.slice(i, i + 48), { loop, far: 1100 }); for (let i = 0; i < B.length; i += 72) inst(gb, B.slice(i, i + 72), { loop, far: 600, small: 1 }); }
+    { const A = [], B = [], loop = 12000; for (let x = 40; x < loop + 40; x += 25) for (const s of [-1, 1]) (Math.round((x - 40) / 25) % 4 ? B : A).push({ x, z: s * (RW + 1.6), r: s > 0 ? 0 : Math.PI, s: 1 }); const lm = new T.MeshLambertMaterial({ vertexColors: true }), ga = [{ g: MAKE.lamp(), mat: lm }], gb = [{ g: MAKE.post(), mat: lm }]; for (let i = 0; i < A.length; i += 48) inst(ga, A.slice(i, i + 48), { loop, far: LOW ? 650 : 1100 }); for (let i = 0; i < B.length; i += 72) inst(gb, B.slice(i, i + 72), { loop, far: LOW ? 380 : 600, small: 1 }); }
     // clouds
     const cloudM = new T.MeshLambertMaterial({ color: '#ffffff', vertexColors: true, emissive: '#9fb4c8', emissiveIntensity: .55 }); { const g = [{ g: MAKE.cloud(), mat: cloudM }], loop = 12000, n = LOW ? 70 : 110, l = []; for (let i = 0; i < n; i++) { const d = 170 + Math.pow(rnd(), .8) * 1500; l.push({ x: -600 + i * loop / n, y: 170 + rnd() * 330 + d * .08, z: (rnd() < .5 ? -1 : 1) * d, r: rnd() * .8 - .4, s: 4 + rnd() * 7 + d * .004, t: .7 + rnd() * .3 }); } for (let i = 0; i < n; i += 14) inst(g, l.slice(i, i + 14), { loop, far: 3600 }); }
     // a gate at the start of every land
@@ -150,9 +155,9 @@
       const t = new T.Mesh(new T.PlaneGeometry(w * 2, 10), new T.MeshBasicMaterial({ map: label(L.name, { w: 1024, h: 256, size: 190 }), transparent: true })); t.rotation.y = -Math.PI / 2; t.position.set(-1.35, H - 4, 0); g.add(t); g.position.x = z.from; g.userData.far = 1800; scene.add(g); chunks.gates = (chunks.gates || []).concat(g);
     });
     function step(dt, cam, t, idle) {
-      more(dt, cam.position.x, idle);
+      more(cam.position.x);
       wU.t.value = t; follow(cam.position.x, strips[0].k === null || !strips.some(q => q.k !== null && Math.abs(q.k * LEN - cam.position.x) < 900));
-      for (const m of chunks) { const b = m.boundingSphere, u = m.userData, L = u.loop; if (L) m.position.x = Math.max(0, Math.round((cam.position.x + 700 - b.center.x) / L)) * L; const d = Math.abs(b.center.x + m.position.x - cam.position.x); m.visible = d - b.radius < u.far + (u.far > 2000 ? Math.min(2600, cam.position.y * 1.6) : 0) && (u.far > 1200 || cam.position.y < 700); }
+      for (const m of chunks) { const b = m.boundingSphere, u = m.userData, L = u.loop; if (L) m.position.x = Math.max(0, Math.round((cam.position.x + 700 - b.center.x) / L)) * L; const d = Math.abs(b.center.x + m.position.x - cam.position.x); m.visible = d - b.radius < (LOW && u.far > 2000 ? 1400 : u.far) + (u.far > 2000 ? Math.min(2600, cam.position.y * 1.6) : 0) && (u.far > 1200 || cam.position.y < 700); }
       for (const g of chunks.gates) g.visible = Math.abs(g.position.x - cam.position.x) < 1800;
     }
     return { step, cloudM, height, LANDS };
