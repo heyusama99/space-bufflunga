@@ -1,0 +1,6 @@
+// Console checks for slams and collisions.
+window.run = n => { GAME.setPaused(false); for (let i = 0; i < n; i++) GAME.frame(1 / 60, false); GAME.frame(1 / 60); GAME.setPaused(true); };
+window.prep = () => { const s = CORE.newSave(); Object.assign(s, { car: 'phantom', owned: ['hatch', 'phantom'], cleared: 3, seen: 3, runs: 20, up: { engine: 2, ramp: 2, nitro: 2, wings: 2, armor: 3, magnet: 3 } }); GAME.save = s; GAME.drive(); go((c, m) => m === 'air' && c.x > 700); window.c = GAME.c; GAME.g.ghost = 0; };
+window.hitGiant = (x, y, v) => { prep(); Object.assign(c, { x, y, z: 0, vx: v, vy: -5 }); run(70); return ['giant in', v, 'out', Math.round(c.vx), 'x', Math.round(c.x), 'crashed', c.crashed, JSON.stringify(GAME.g.ko)].join(' '); };
+window.hitProps = () => { prep(); const o = []; for (const k of ['crate', 'pins', 'cone', 'barrier', 'donut', 'bot', 'bear', 'barrel']) { const p = GAME.props.find(p => !p.dead && p.kind === k && p.x > 900); if (!p) { o.push(k + ' none'); continue; } Object.assign(c, { x: p.x - 8, y: .2, z: p.z, vx: 90, vy: 0, crashed: false, roll: 0, pitch: 0 }); run(9); o.push([k, 'in 90 out', c.vx.toFixed(0), p.dead ? (p.fly ? 'pushed' : 'broken') : 'MISSED'].join(' ')); } return o.join('; '); };
+window.meetAll = k => { prep(); Object.assign(c, { x: 900, y: 260, vx: 110, vy: 10 }); GAME.dropGuest(); GAME.callGuest(k); };

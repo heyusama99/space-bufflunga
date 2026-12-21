@@ -1,0 +1,4 @@
+.DS_Store
+android/build/
+android/GiantLeap.apk
+*.idsig

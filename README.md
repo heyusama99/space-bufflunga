@@ -1,0 +1,46 @@
+# Giant Leap
+
+A 3D stunt-driving game for phones. Race down a huge ramp, time your launch, and fly over ten giants that get taller and further away. Flip, roll, slam and rocket your way into space, then spend your coins on upgrades and faster cars.
+
+Built with [three.js](https://threejs.org). It runs in a browser or as an Android app.
+
+## Play
+
+- **Android:** download `GiantLeap.apk` from the [latest release](../../releases/latest) and open it on your phone (allow installs from this source when asked).
+- **Browser:** serve this folder with any static web server and open `index.html`, for example `python3 -m http.server` and then `http://localhost:8000`.
+
+## Controls (touch)
+
+| Do this | What happens |
+|---|---|
+| Drag | Steer |
+| Tilt the phone | Steer (Android app) |
+| Tap | Launch when the rings meet at the end of the ramp |
+| Hold | Nitro |
+| Flick up, sideways, down | Backflip, barrel roll, slam |
+| Buttons on the right | Nitro, Slam and Rocket |
+
+Slams are strongest from high up, timed at the very top of a jump.
+
+## Project layout
+
+- `index.html`: the page, styles and screens
+- `js/`: game code (`game.js` loop and screens, `core.js` physics and balance, `world.js` and `land.js` scenery, `models.js` objects, `audio.js` sound, `gestures.js` touch and tilt)
+- `models/`: 3D models, packed into `pack1.json` and `pack2.json` by `tools/pack.py`
+- `audio/`: sounds and music, built by `tools/sounds.py`
+- `android/`: the Android app. `android/build.sh` builds `GiantLeap.apk` with the Android SDK (no Gradle needed)
+- `tools/`: scripts used to fetch, shrink and pack assets, plus test helpers
+
+## Credits
+
+3D models are CC0 works by Quaternius, Kenney, Kay Lousberg, Isa Lousberg, Polygonal Mind, CreativeTrio, iPoly3D, Exceptional_3D, hat_my_guy and scaranto, from [Poly Pizza](https://poly.pizza), plus:
+
+- "Car Concept" (Phantom) by Eric Chadwick, Darmstadt Graphics Group and Unity Fan, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), trimmed and recoloured, via Khronos
+- "80s Car" by Nick Ladd, "Car" by theking1322 and "Convertible" by Poly by Google, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
+
+Sounds and music:
+
+- Crowd cheering by Gregor Quendel, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- "Pure Raceway" by MintoDog, "Observing the Star" by yd, engine loops by domasx2, and sounds by Kenney, Aeva, EZduzziteh, artisticdude, Almitory, Luke.RUSTLTD and wobbleboxx, all CC0, from [OpenGameArt](https://opengameart.org) and [kenney.nl](https://kenney.nl)
+
+Every asset with its source link and licence is listed in `models/credits.json`.

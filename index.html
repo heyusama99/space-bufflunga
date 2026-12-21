@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Giant Leap</title>
+<meta name="claude:search" content="Giant Leap is a 3D single-player stunt driving game. You drive a car down a huge curved orange ramp, time the launch, and fly over ten giants that get taller and further away, from a 34 m coin tycoon to a 440 m golden king. Collect coins, do flips, slam off giants, finish missions, pick a run card, turn into a meteor, bounce off the Moon, then buy upgrades, paint and faster sports cars. Bright look with weather, night zones and music. Plays with keyboard or touch. Similar to mega ramp and Learn to Fly style launch games.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Figtree:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#1b1f3a;--or:#ff6a13;--ord:#c44a00;--sky:#0f86d8;--sun:#ffd21f;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--f:"Lilita One",Impact,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#2f9bf0;color:var(--ink);font:500 16px/1.4 Figtree,system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+h1,h2{font-family:var(--f);font-weight:400;margin:0;line-height:1.02}
+button{font:800 16px/1.1 Figtree,system-ui,sans-serif;color:var(--ink);border:0;border-radius:14px;background:#fff;min-height:44px;padding:10px 16px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid var(--sun);outline-offset:2px}button:disabled{cursor:default}
+[hidden]{display:none!important}svg{display:block}
+.coin{display:inline-block;width:.95em;height:.95em;border-radius:50%;background:#ffc61a;box-shadow:inset 0 0 0 .14em #e29200;vertical-align:-.12em;margin-right:.3em}
+.out{font-family:var(--f);color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}
+#boot{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#2f9bf0;color:#fff;z-index:9}#boot h1{font-size:52px}
+#bootb{height:14px;border-radius:9px;background:#1b6fb8;overflow:hidden}#bootb i{display:block;height:100%;width:0;background:var(--sun)}
+#rush{position:fixed;inset:0;opacity:0;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,transparent 48%,rgba(20,24,60,.62) 108%)}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
+
+/* the whole screen is the control */
+#pad{position:fixed;inset:0;touch-action:none}
+.finger{position:absolute;left:-34px;top:-34px;width:68px;height:68px;border-radius:50%;border:3px solid rgba(255,255,255,.75);opacity:0;pointer-events:none;transition:opacity .25s}.finger.on{opacity:.8}.finger.burn{border-color:#31e3ff;box-shadow:0 0 22px #31e3ff;background:rgba(49,227,255,.22)}
+
+/* gauges around the car: there only while they matter */
+#ring{position:fixed;left:-110px;top:-110px;width:220px;height:220px;pointer-events:none;overflow:visible}
+#ring path,#ring circle{fill:none;stroke-linecap:round;transition:opacity .3s;opacity:0}#ring .bg{stroke:rgba(20,24,60,.55);stroke-width:11}#ring .fg{stroke-width:6}#ring .on{opacity:1}
+#nitA{stroke:#31e3ff}#momA{stroke:var(--sun)}#ring .hot{stroke:#ff3fa4}
+#tgt{stroke:#fff;stroke-width:7}#shr{stroke:#31c6ff;stroke-width:8}#tgt.gold{stroke:var(--sun);stroke-width:13}
+
+/* popups that come and go */
+.ch{position:fixed;display:flex;flex-direction:column;gap:6px;pointer-events:none;align-items:center}
+#cTop{top:calc(16px + var(--t));left:64px;right:64px}#cLeft{left:calc(14px + var(--l));top:38%;align-items:flex-start}#cCar{left:0;top:0;width:240px;margin:78px 0 0 -120px}#cLow{left:20px;right:20px;bottom:calc(9% + var(--b))}
+.chip{display:flex;align-items:center;gap:9px;color:#fff;opacity:0;transform:translateY(12px) scale(.8);transition:opacity .22s,transform .28s cubic-bezier(.2,1.5,.5,1);text-align:center}.chip.in{opacity:1;transform:none}
+.chip b{font:400 24px/1.05 var(--f);-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}.chip small{display:block;font:400 16px/1.1 var(--f);color:var(--sun);-webkit-text-stroke:4px var(--ink);paint-order:stroke fill}
+.chip img{width:52px;height:52px;border-radius:50%;border:3px solid #fff;background:#7fc6ff;object-fit:cover}.chip.dist b{font-size:clamp(38px,9vw,56px);-webkit-text-stroke-width:8px}.chip.goal{text-align:left}#cCar .chip b{font-size:20px}#cLeft .chip b{font-size:19px;text-align:left}
+#pops{position:fixed;left:0;right:0;top:calc(21% + var(--t));display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
+#pops div{text-align:center;max-width:92vw;font:400 clamp(21px,3.6vw,32px)/1.02 var(--f);color:#fff;-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;animation:pop 1.25s both}#pops div.h{color:var(--sun);font-size:clamp(29px,5.4vw,50px)}
+@keyframes pop{0%{transform:scale(.3);opacity:0}14%{transform:scale(1.14);opacity:1}24%{transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:translateY(-34px)}}
+
+/* live height and speed, quiet on the right edge */
+#live{position:fixed;left:calc(14px + var(--l));top:calc(14px + var(--t));display:flex;flex-direction:column;gap:3px;pointer-events:none}
+#live div{display:flex;align-items:baseline;gap:5px;line-height:1}#live b{font:400 24px/1 var(--f);color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;font-variant-numeric:tabular-nums}#live small{font:400 15px/1 var(--f);color:#fff;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill}
+@media(max-width:600px){#live b{font-size:21px}#cTop{top:calc(72px + var(--t));left:16px;right:16px}}
+/* floating action buttons: they light up when they can be used */
+#acts{position:fixed;right:calc(14px + var(--r));bottom:calc(26px + var(--b));display:flex;flex-direction:column;align-items:center;gap:12px}
+#acts button{position:relative;width:64px;height:64px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;border:3px solid rgba(255,255,255,.9);color:#fff;touch-action:none;transition:opacity .2s,filter .2s,transform .1s;box-shadow:0 4px 0 rgba(20,24,60,.45)}
+#acts svg{width:30px;height:30px}#acts .on{transform:scale(.92)}#acts .off{opacity:.38;filter:grayscale(1)}
+#aRocket{background:#e8262d}#aSlam{background:#ffb01f}#aNitro{width:78px!important;height:78px!important;background:#1aa7e8}#aNitro svg{width:36px;height:36px}
+#acts i{position:absolute;right:-4px;top:-4px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:#fff;color:var(--ink);font:400 15px/24px var(--f);font-style:normal}#acts i:empty{display:none}
+#acts u{position:absolute;inset:4px;border-radius:50%;background:conic-gradient(rgba(255,255,255,.55) var(--f,100%),transparent 0);-webkit-mask:radial-gradient(circle,transparent 62%,#000 64%);mask:radial-gradient(circle,transparent 62%,#000 64%)}
+@media(max-height:500px){#acts{flex-direction:row-reverse;align-items:flex-end;bottom:calc(14px + var(--b))}#acts button{width:56px;height:56px}#aNitro{width:68px!important;height:68px!important}}
+/* gesture coach */
+#coach{position:fixed;left:50%;bottom:calc(15% + var(--b));width:200px;margin-left:-100px;text-align:center;pointer-events:none;opacity:0;transition:opacity .3s}#coach.in{opacity:1}
+#coach b{font:400 20px/1.1 var(--f);color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}#coach svg{width:58px;height:58px;margin:0 auto 4px;filter:drop-shadow(0 2px 3px rgba(20,24,60,.5))}
+#coach[data-g=drag] svg{animation:gd 1.3s infinite ease-in-out}#coach[data-g=up] svg{animation:gu .9s infinite ease-in}#coach[data-g=down] svg{animation:gn .9s infinite ease-in}#coach[data-g=side] svg{animation:gs .9s infinite ease-in}#coach[data-g=hold] svg,#coach[data-g=tap] svg{animation:gh 1s infinite}#coach[data-g=tilt] svg{animation:gt 1.5s infinite ease-in-out}
+@keyframes gd{0%,100%{transform:translateX(-42px)}50%{transform:translateX(42px)}}@keyframes gu{0%{transform:translateY(26px);opacity:0}30%{opacity:1}100%{transform:translateY(-34px);opacity:0}}@keyframes gn{0%{transform:translateY(-30px);opacity:0}30%{opacity:1}100%{transform:translateY(30px);opacity:0}}@keyframes gs{0%{transform:translateX(-40px);opacity:0}30%{opacity:1}100%{transform:translateX(50px);opacity:0}}@keyframes gh{0%,100%{transform:scale(1)}40%{transform:scale(.8)}}@keyframes gt{0%,100%{transform:rotate(-28deg)}50%{transform:rotate(28deg)}}
+
+/* corner: coins show up when they change, pause stays faint */
+#top{position:fixed;top:calc(12px + var(--t));right:calc(12px + var(--r));display:flex;align-items:center;gap:4px;pointer-events:none}#top button{pointer-events:auto}
+.pill{display:flex;align-items:center;font:400 24px/1 var(--f);color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;transition:opacity .25s,transform .25s}.pill .coin{-webkit-text-stroke:0}
+.playing .pill{opacity:0;transform:translateX(16px)}.playing .pill.show{opacity:1;transform:none}
+.ic{width:44px;height:44px;padding:0;display:grid;place-items:center;background:none;color:#fff;filter:drop-shadow(0 1px 2px rgba(20,24,60,.8))}.playing #pbtn{opacity:.6}
+
+/* garage: the car is the screen */
+#home{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 calc(14px + var(--r)) calc(22px + var(--b)) calc(14px + var(--l));background:linear-gradient(transparent 66%,rgba(20,24,60,.5))}
+#home button{pointer-events:auto}
+#corner{position:absolute;left:calc(12px + var(--l));top:calc(10px + var(--t));display:flex;gap:8px}#corner button{width:52px;height:52px;min-height:0;padding:0;border-radius:50%;border:3px solid #fff;overflow:hidden;background:rgba(20,24,60,.55);color:#fff;display:grid;place-items:center}#corner img{width:100%;height:100%;object-fit:cover;background:#7fc6ff}
+.sheet{position:absolute;left:calc(12px + var(--l));right:calc(12px + var(--r));top:calc(72px + var(--t));max-width:620px;margin:0 auto;padding:14px;border-radius:22px;background:rgba(20,24,60,.8);color:#fff;pointer-events:auto;transition:opacity .3s,transform .35s cubic-bezier(.2,1.3,.5,1),visibility .3s}.sheet.off{opacity:0;transform:translateY(-24px) scale(.95);visibility:hidden;pointer-events:none}
+#mission{margin:6px 0 8px;font-weight:700;font-size:15px}
+#mis{list-style:none;margin:0;padding:0;font-weight:700;font-size:15px}#mis li{display:flex;justify-content:space-between;gap:18px;padding:3px 0}#mis b{color:var(--sun);white-space:nowrap}
+#style>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-weight:800;font-size:15px;padding:4px 0}#style>div>div{display:flex;gap:4px;flex-wrap:wrap}
+.sw{width:36px;height:44px;min-height:0;padding:0;border-radius:50%;border:4px solid transparent;background-clip:padding-box!important;font-size:11px}.sw.on{border-color:#fff}
+#test button{font-size:14px;padding:8px 12px}#tmode[aria-pressed=true]{background:var(--sun)}
+
+#cstat{display:flex;gap:14px;margin-bottom:12px!important;color:#fff;font:700 13px/1 Figtree,system-ui,sans-serif;text-shadow:0 1px 3px var(--ink);margin:2px 0 8px;transition:opacity .3s}#cstat i{display:block;width:56px;height:5px;margin-top:4px;border-radius:4px;background:rgba(20,24,60,.6);overflow:hidden}#cstat i::after{content:"";display:block;height:100%;width:var(--w);background:#fff}
+
+@keyframes lift{0%,100%{transform:translateY(5px);opacity:.55}50%{transform:translateY(-4px);opacity:1}}
+/* garage controls: arrows beside the car, name under it, then upgrades and the start button */
+#prev,#next{position:fixed;top:44%;width:60px;height:60px;min-height:0;padding:0;border-radius:50%;background:rgba(20,24,60,.5);color:#fff;border:3px solid rgba(255,255,255,.85);display:grid;place-items:center;pointer-events:auto;transform:translateY(-50%)}#prev{left:calc(12px + var(--l))}#next{right:calc(12px + var(--r))}#prev svg,#next svg{width:24px;height:24px}
+#plate{display:flex;justify-content:center;position:absolute;left:70px;right:70px;top:calc(70px + var(--t))}#home>#cstat{position:absolute;left:0;right:0;top:calc(120px + var(--t));justify-content:center;margin:0!important}#cname{font:400 clamp(28px,7.4vw,42px)/1.05 var(--f);color:#fff;-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;text-align:center}
+#carBtn{background:var(--sun);border-radius:30px;margin-bottom:8px;pointer-events:auto}#carBtn:disabled{background:rgba(20,24,60,.7);color:#fff}
+#ups{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;width:min(720px,100%);margin:6px 0 20px}
+.up{position:relative;padding:8px 4px 7px;min-height:0;border-radius:16px;background:rgba(20,24,60,.62);border:2px solid rgba(255,255,255,.22);color:#fff;text-align:center;font:800 14px/1.1 Figtree,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:4px}
+.up svg{width:54px;height:54px;padding:9px;border-radius:50%;background:radial-gradient(circle,#fff 61%,transparent 63%),conic-gradient(var(--sun) var(--w,0%),rgba(255,255,255,.18) 0)}
+.up>span{display:flex;flex-direction:column;align-items:center;gap:3px}.up u{text-decoration:none;font:400 17px/1 var(--f);color:var(--sun)}.up.no{opacity:.6}.up.no u{color:#fff}.up:not(.no):not(:disabled):active{transform:scale(.96)}
+#drive{display:block;width:min(360px,100%);min-height:62px;border-radius:32px;background:#fff;color:var(--ink);font:400 30px/1 var(--f);letter-spacing:.02em;box-shadow:0 6px 0 #b9c1d6;margin-bottom:4px}#drive:active{transform:translateY(4px);box-shadow:0 2px 0 #b9c1d6}
+@media(max-width:560px){#ups{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:6px 0 24px}.up>span{align-items:flex-start}.up{flex-direction:row;justify-content:flex-start;padding:6px 8px;gap:7px;text-align:left}.up svg{width:44px;height:44px;padding:7px;flex:none}.up span{display:block}.up>span,.up>u{line-height:1.1}.up u{display:block;font-size:16px}#prev,#next{width:52px;height:52px}}
+@media(max-height:500px){#ups{grid-template-columns:repeat(6,minmax(0,1fr));width:min(720px,100%);gap:10px;margin:2px 0 10px}#home{padding-bottom:calc(10px + var(--b))}.up{flex-direction:column;padding:4px;gap:2px}.up svg{width:40px;height:40px;padding:6px}#drive{min-height:48px;font-size:24px;width:260px}#cname{font-size:26px}}
+#map{list-style:none;display:flex;margin:0;padding:10px 0 2px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}#map::-webkit-scrollbar{display:none}
+#map li{position:relative;flex:1 0 62px;display:flex;flex-direction:column;align-items:center;gap:4px}#map li::before{content:"";position:absolute;left:-50%;right:50%;top:19px;height:6px;background:rgba(255,255,255,.28)}#map li:first-child::before{display:none}#map .done::before,#map .now::before{background:var(--sun)}
+#map img{position:relative;z-index:1;width:46px;height:46px;border-radius:50%;border:3px solid #fff;background:linear-gradient(var(--y),var(--z));object-fit:cover}#map b{font:400 12px/1.1 var(--f);color:#fff;white-space:nowrap;min-height:13px}#map .lock img{filter:grayscale(1) brightness(.7);border-color:#9aa3c0}#map .now img{border-color:var(--sun);width:58px;height:58px;margin:-6px 0}#map .now b{color:var(--sun);font-size:14px}
+#map .done::after{z-index:2;content:"";position:absolute;left:calc(50% + 8px);top:28px;width:17px;height:17px;border-radius:50%;border:2px solid #fff;background:#22a652 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 8 3.5 3.5L13 5' fill='none' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E") center/contain}
+@media(max-height:500px){#plate{top:calc(10px + var(--t))}#cstat{display:none}#cname{font-size:25px}.up{min-height:56px}.up svg{width:36px;height:36px;padding:6px}#drive{font-size:18px;padding:0 16px}.sheet{top:calc(8px + var(--t));left:calc(142px + var(--l));right:calc(150px + var(--r));padding:4px 14px 8px}#mission{display:none}#mis{display:flex;gap:16px;font-size:13px;line-height:1.2}#mis li{flex:1;gap:6px}#cTop{top:calc(8px + var(--t))}#pops{top:24%}#coach{bottom:calc(6% + var(--b))}}
+
+/* results, pause, reveal, cards */
+.ov{overscroll-behavior:contain;position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:rgba(20,24,60,.42);overflow:auto;touch-action:pan-y}
+#result{place-content:center;justify-items:center;color:#fff;text-align:center;touch-action:none;gap:6px;background:radial-gradient(ellipse,rgba(20,24,60,.72),rgba(20,24,60,.25))}
+#rh{font-size:clamp(34px,9vw,60px);color:var(--sun);-webkit-text-stroke:8px var(--ink);paint-order:stroke fill;max-width:92vw}#rp{margin:0;font-weight:700;max-width:34ch;text-shadow:0 1px 4px var(--ink)}
+#rt{font:400 clamp(46px,13vw,76px)/1 var(--f)}.tot{display:flex;align-items:center;font:400 clamp(46px,13vw,76px)/1 var(--f);-webkit-text-stroke:8px var(--ink);paint-order:stroke fill}.tot .coin{font-size:.7em;-webkit-text-stroke:0}
+#rl{list-style:none;margin:0 0 6px;padding:0;width:min(320px,86vw);font-weight:700;text-shadow:0 1px 4px var(--ink)}#rl li{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
+.txt{background:none;color:#fff;font:400 22px/1 var(--f);-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}#rr{display:grid;justify-items:center;font-size:25px}#rr svg{animation:lift 1.2s infinite ease-in-out}#rg{font-size:18px;opacity:.85}
+.card{background:#fff;border-radius:24px;padding:20px;width:min(440px,100%)}.card h2{font-size:32px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}.btns button{flex:1 1 130px;background:#e8eefb}.btns button.y{background:var(--sun)}
+#credits{margin-top:12px;font-size:13px;color:#4a5072}#credits summary{cursor:pointer;font-weight:800;min-height:32px}#cred{margin:4px 0 0}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-weight:700;margin:12px 0 16px;font-size:15px}.keys b{background:#e8eefb;border-radius:8px;padding:2px 9px;text-align:center;align-self:start}
+.tk,.tc .kk{display:none}.tc .tk{display:grid}
+#reveal{position:fixed;inset:auto 0 0;padding:26px 24px calc(34px + var(--b));color:#fff;text-align:center;pointer-events:none;background:linear-gradient(transparent,rgba(20,24,60,.7))}#reveal h2{font-size:clamp(40px,9vw,84px);color:var(--sun);-webkit-text-stroke:9px var(--ink);paint-order:stroke fill}#reveal p{margin:6px auto 0;font-weight:700;font-size:18px;max-width:40ch;text-shadow:0 1px 4px var(--ink)}
+#cards{background:radial-gradient(ellipse,rgba(20,24,60,.5),rgba(20,24,60,.2));align-content:center;gap:14px;text-align:center;color:#fff;z-index:3}#cards h2{font-size:clamp(28px,5vw,48px);-webkit-text-stroke:7px var(--ink);paint-order:stroke fill}
+#hand{display:grid;grid-template-columns:repeat(3,minmax(0,200px));gap:12px;justify-content:center;width:min(660px,100%)}
+.kc{--c:#fff;display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 8px;border-radius:22px;background:#fff;border:6px solid var(--c);line-height:1.2;animation:deal .4s both cubic-bezier(.2,1.4,.5,1)}.kc svg{width:min(76px,100%);height:auto;aspect-ratio:1;padding:14px;border-radius:50%;background:var(--c);flex:none}.kc path{fill:#fff}.kc b{font:400 clamp(17px,4.6vw,23px)/1.05 var(--f)}.kc span{font:700 clamp(13px,3.4vw,15px)/1.25 Figtree,system-ui,sans-serif;color:#4a5072}.kc:hover,.kc:focus-visible{translate:0 -6px}
+#cards.all{align-content:start}#cards.all #hand{grid-template-columns:repeat(auto-fit,minmax(104px,1fr));width:min(1000px,100%)}#cards.all svg{width:44px;padding:8px}#cards.all .kc{padding:8px;border-width:4px;gap:5px}#cards.all .kc b{font-size:17px}#cards.all .kc span{font-size:13px}
+@keyframes deal{from{transform:translateY(60px) rotate(8deg) scale(.6);opacity:0}}
+@media(max-height:460px){#cards{gap:8px;padding:8px 16px}.kc{padding:8px;gap:4px}.kc svg{width:46px;padding:8px}}
+@media(prefers-reduced-motion:reduce){.kc,#coach svg,#drive svg,#rr svg{animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Giant Leap game view"></canvas>
+<div id="boot"><h1>Giant Leap</h1><p id="bootmsg">Moving some very large people into place</p><div id="bootb"><i id="bootbar"></i></div></div>
+<div id="rush"></div><div id="flash"></div>
+<div id="pad" aria-label="Drag to steer, hold for nitro, flick for tricks"></div>
+<div id="pops" aria-live="polite"></div>
+
+<div id="run" hidden>
+  <svg id="ring" viewBox="-110 -110 220 220" aria-hidden="true"><path class="bg" id="nitB" d="M-62 62A88 88 0 0 1-62-62"/><path class="fg" id="nitA" pathLength="100" d="M-62 62A88 88 0 0 1-62-62"/><path class="bg" id="momB" d="M62 62A88 88 0 0 0 62-62"/><path class="fg" id="momA" pathLength="100" d="M62 62A88 88 0 0 0 62-62"/><circle id="tgt" r="62"/><circle id="shr" r="62"/></svg>
+  <div id="acts"><button id="aRocket" aria-label="Rocket up"><svg viewBox="0 0 32 32"><path fill="currentColor" d="M16 2c5 4 7 10 6 17l3 4-1 5-4-3h-8l-4 3-1-5 3-4C9 12 11 6 16 2zm0 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg><i id="nRocket"></i></button><button id="aSlam" aria-label="Slam down"><svg viewBox="0 0 32 32"><path fill="currentColor" d="M12 3h8v13h6L16 29 6 16h6z"/></svg><i id="nSlam"></i></button><button id="aNitro" aria-label="Nitro, hold"><u id="fNitro"></u><svg viewBox="0 0 32 32"><path fill="currentColor" d="M18 2 6 18h8l-2 12 12-16h-8z"/></svg></button></div>
+  <div id="live" aria-hidden="true"><div><b id="lAlt">0</b><small>m up</small></div><div><b id="lSpd">0</b><small>km/h</small></div></div>
+  <div class="ch" id="cTop"></div><div class="ch" id="cLeft"></div><div class="ch" id="cCar"></div><div class="ch" id="cLow"></div>
+  <div id="coach"><svg viewBox="0 0 48 48" aria-hidden="true"><path id="cpath" fill="#fff" stroke="#1b1f3a" stroke-width="2.5" stroke-linejoin="round" d="M18 25V9a4 4 0 0 1 8 0v11l11 2.600a5 5 0 0 1 4 5.600l-1.500 9.500a8 8 0 0 1-8 6.800h-8a9 9 0 0 1-7.400-3.900L8.600 30a3.600 3.600 0 0 1 5.700-4.400z"/></svg><b id="ctext"></b></div>
+</div>
+
+<div id="home" hidden>
+  <div id="corner"><button id="faceBtn" aria-label="Level and missions" hidden><img id="face" alt=""></button><button id="styleBtn" aria-label="Paint, glow and test mode"><svg width="26" height="26" viewBox="0 0 26 26"><path fill="currentColor" fill-rule="evenodd" d="M13 2a11 11 0 0 0 0 22c2 0 2.600-1.500 2-3-.8-1.800.3-3.200 2.200-3.200H20a4 4 0 0 0 4-4C24 7 19 2 13 2zM7 14a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm4-5.500a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm6 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg></button></div>
+  <div class="sheet off" id="brief" hidden><ol id="map" aria-label="Level map"></ol><p id="mission"></p><ul id="mis" aria-label="Missions for this run"></ul></div>
+  <div class="sheet off" id="style"><div id="paint"><span>Paint</span><div id="paints"></div></div><div><span>Glow</span><div id="glows"></div></div><div id="test"><button id="tmode" aria-pressed="false">Test mode: off</button><button id="tmax" hidden>Max all</button><button id="tzero" hidden>Reset all</button></div></div>
+  <div id="plate"><button class="ic" id="prev" aria-label="Previous car"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M12 2 5 9l7 7" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><b id="cname"></b><button class="ic" id="next" aria-label="Next car"><svg width="18" height="18" viewBox="0 0 18 18"><path d="m6 2 7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+  <div id="cstat"></div><button id="carBtn"></button>
+  <section id="ups" aria-label="Upgrades"></section>
+  <button id="drive"><span id="dtext">Drive</span></button>
+</div>
+
+<div class="ov" id="cards" hidden><h2>Pick a card</h2><div id="hand"></div><div><button class="txt" id="cback" style="font-size:18px">Garage</button><button class="txt" id="nocard" style="font-size:18px">No card</button></div></div>
+
+<div id="top"><div class="pill" id="pill"><span class="coin"></span><span id="coins">0</span></div><button class="ic" id="pbtn" aria-label="Pause and controls"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M5 2v14M13 2v14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button></div>
+
+<div id="reveal" hidden><h2 id="rvn"></h2><p id="rvl"></p><p id="rvs"></p></div>
+<div class="ov" id="result" hidden><h2 id="rh"></h2><div class="tot"><span class="coin"></span><span id="rt"></span></div><p id="rp"></p><ul id="rl" hidden></ul><button class="txt" id="rr"><span id="rrt">Tap to go again</span></button><button class="txt" id="rg">Garage</button></div>
+<div class="ov" id="pause" hidden><div class="card"><h2>Controls</h2><div class="keys"><b>Drag</b><span>Steer</span><b id="tkt">Tilt</b><span id="tks">Steer by leaning the phone</span><b>Tap</b><span>Launch when the rings meet</span><b>Hold</b><span>Nitro</span><b>Flick</b><span>Up to flip, sideways to roll, down to slam</span><b>Slam</b><span>Strongest from the top of a jump</span></div><div class="btns"><button id="mute"></button><button id="tiltBtn" hidden></button><button id="wipe">Erase progress</button><button class="y" id="resume">Back</button></div><details id="credits"><summary>Credits</summary><p id="cred">"Car Concept" (Phantom) by Eric Chadwick, Darmstadt Graphics Group and Unity Fan, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, trimmed and recoloured, via Khronos. "80s Car" by Nick Ladd, "Car" by theking1322 and "Convertible" by Poly by Google, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. Other models are CC0 works by Quaternius, Kenney, Kay Lousberg, Isa Lousberg, Polygonal Mind, CreativeTrio, iPoly3D, Exceptional_3D, hat_my_guy and scaranto, from <a href="https://poly.pizza" target="_blank" rel="noopener">Poly Pizza</a>. Sounds: crowd cheering by Gregor Quendel, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Music "Pure Raceway" by MintoDog, space ambience "Observing the Star" by yd, engine loops by domasx2, and sounds by Kenney, Aeva, EZduzziteh, artisticdude, Almitory, Luke.RUSTLTD and wobbleboxx, all CC0, from <a href="https://opengameart.org" target="_blank" rel="noopener">OpenGameArt</a> and <a href="https://kenney.nl" target="_blank" rel="noopener">kenney.nl</a>.</p></details></div></div></div>
+
+<script src="js/three.min.js"></script>
+<script src="js/gltf.js"></script>
+<script src="js/look.js"></script>
+<script src="js/assets.js"></script>
+<script src="js/faces.js"></script>
+<script src="js/core.js"></script>
+<script src="js/models.js"></script>
+<script src="js/land.js"></script>
+<script src="js/world.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/gestures.js"></script>
+<script>
+ASSETS.load(p => { document.getElementById('bootbar').style.width = p * 100 + '%'; }).then(() => {
+  const s = document.createElement('script'); s.src = 'js/game.js'; document.body.append(s);
+}).catch(e => { console.error(e); document.getElementById('bootmsg').textContent = 'The 3D models did not load. Reload the page to try again.'; });
+</script>
+</body>
+</html>
