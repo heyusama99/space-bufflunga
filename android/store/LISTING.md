@@ -12,7 +12,7 @@ Everything needed to fill in the Play Console. Images are in this folder.
 
 ## Short description (max 80)
 
-Launch off a mega ramp, slam, flip and rocket over giants all the way to space!
+Launch off a mega ramp, flip, bomb and rocket over giants all the way to space!
 
 ## Full description
 
@@ -21,22 +21,22 @@ Floor it down a gigantic ramp, nail the launch, and send your car soaring over g
 FLY HIGHER
 • Time your launch when the rings meet for a perfect boost
 • Hold for nitro, fire rockets and ride sky boosters higher and higher
-• Fly into warp holes that throw you 20,000 m up, then 100,000 m
+• Fly into warp holes that throw you 20,000 m up, then past 100,000 m
 • Cross eleven worlds in the sky, from the Sky Isles and the Jelly Sea to the Void, the Fallout Zone and the Edge of Everything
 
 BOMBS AWAY
 • Buy a Big Bomb, a Nuclear Bomb, a Megaton Bomb or the mighty Tsar Bomb with coins you earn
-• Drop one under your own car and ride the blast up to 70,000 m
+• Drop one under your own car and ride the blast up to 110,000 m
 
-SLAM AND BOUNCE
-• Slam down from the top of a jump for a massive bounce
-• The higher you slam from, the higher you fly back up
+BIG BOUNCES
+• The higher you fall from, the higher you bounce back
+• Land on a spring or a giant's head for an even bigger one
 • Smash crates, bounce off springs and knock giants over
 
 TEN GIANTS TO BEAT
 • From a coin tycoon to a giant rubber duck, a kaiju and a golden king
 • Ten lands to cross: beaches, mushroom meadows, neon cities, crystal reefs and the moon
-• Meet twenty strange beings: a whale with a garden, waving aliens, a space squid, a three-eyed fish, the Hive Queen and something with far too many eyes
+• Climb past 100,000 m to meet strange beings: a whale with a garden, waving aliens, a space squid, a three-eyed fish, the Hive Queen and something with far too many eyes
 
 UPGRADE AND COLLECT
 • Spend coins on engine, ramp, nitro, wings, springs and magnet
@@ -45,7 +45,7 @@ UPGRADE AND COLLECT
 • Fill your momentum to turn into an unstoppable meteor
 
 MADE FOR PHONES
-• Drag anywhere or tilt your phone to steer, flick for flips and slams
+• Drag anywhere or tilt your phone to steer, flick for flips and rolls
 • Plays offline, no internet needed
 • No ads, no accounts, no data collected
 

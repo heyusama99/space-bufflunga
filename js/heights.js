@@ -1,4 +1,4 @@
-// Eleven worlds stacked on top of each other, from the first clouds to 100,000 m up:
+// Eleven worlds stacked on top of each other, from the first clouds to 100,000 m, where the strange beings start:
 // their floating scenery, the beings who live there, warp holes, bombs and the mushroom cloud.
 (function () {
   const T = THREE, { mat, glow, compact, glowTex } = MODELS, LOW = matchMedia('(pointer: coarse)').matches;
@@ -32,7 +32,7 @@
     { id: 'void', y: 40000, name: 'The Void', bed: 'a_void', gift: 3000 },
     { id: 'fallout', y: 57000, name: 'Fallout Zone', bed: 'a_fallout', gift: 4500, perk: 'Radiation refills nitro' },
     { id: 'hive', y: 77000, name: 'The Hive', bed: 'a_hive', gift: 6500 },
-    { id: 'edge', y: 97000, name: 'The Edge of Everything', bed: 'a_edge', gift: 10000 },
+    { id: 'edge', y: 100000, name: 'The Edge of Everything', bed: 'a_edge', gift: 10000 },
   ];
   const at = y => { let i = LAYERS.length - 1; while (i >= 0 && y < LAYERS[i].y) i--; return i; };
 
@@ -78,8 +78,7 @@
       { n: 6, s: [5, 11], d: [90, 520], make: steps },
     ],
     void: [
-      { n: 20, s: [1.5, 9], d: [50, 520], tint: ['#ff3030', '#ffffff', '#ffe25a', '#ff3030'], make: [...peep(0, -2, 1, '#ffffff'), ...peep(0, 2, 1, '#ffffff')] },
-      { n: 9, s: [7, 20], d: [100, 560], sway: 1, make: [...horn(11, '#3a1f55', 1.9, .16, 2.4), ...Array.from({ length: 6 }, (_, i) => ['ball', '#b05a9a', [-1.2 - i * i * .17, i * 2.2, 0], .5 - i * .05])] },
+      { n: 14, s: [4, 20], d: [80, 620], spin: .2, make: [['gem', '#1b1426', [0, 0, 0], [4, 3, 3.4]], ['gem', '#2a1f3a', [2.6, 1.2, 1], [2, 2.4, 2]], ['oct', '*#7a2fd0', [-1.4, 2.4, .6], [.6, 2, .6]]] },
       { n: 6, s: [6, 16], d: [140, 560], make: [['cyl', '#cfc9b8', [0, 0, 0], [.8, 18, .8], [0, 0, Math.PI / 2]], ...[-7, -4, -1, 2, 5].flatMap(x => [['arch', '#e3ddcb', [x, 0, 0], [3.6, 5, 3], [0, Math.PI / 2, Math.PI]]])] },
     ],
     fallout: [
@@ -93,6 +92,8 @@
       { n: 5, s: [9, 20], d: [140, 600], make: [...horn(9, '#5a1a6e', 1.5, .28, 2.6), ['ball', '*#ff4fd0', [-9, 13, 0], 1.5]] },
     ],
     edge: [
+      { n: 20, s: [1.5, 9], d: [50, 520], tint: ['#ff3030', '#ffffff', '#ffe25a', '#ff3030'], make: [...peep(0, -2, 1, '#ffffff'), ...peep(0, 2, 1, '#ffffff')] },
+      { n: 9, s: [7, 20], d: [100, 560], sway: 1, make: [...horn(11, '#3a1f55', 1.9, .16, 2.4), ...Array.from({ length: 6 }, (_, i) => ['ball', '#b05a9a', [-1.2 - i * i * .17, i * 2.2, 0], .5 - i * .05])] },
       { n: 9, s: [6, 17], d: [90, 600], sway: 1, make: hand },
       { n: 10, s: [4, 16], d: [100, 620], spin: .8, tint: ['#ff5a5a', '#5affd2', '#ffe25a', '#c05aff', '#5a9bff'], make: [['knot', '*#ffffff', [0, 0, 0], 1.6]] },
       { n: 9, s: [3, 12], d: [80, 520], spin: .6, make: [['box', '#1a0030', [0, 0, 0], 3], ['box', '*#ff3fa4', [0, 0, 0], [3.2, 3.2, .5]], ['box', '*#31e3ff', [0, 0, 0], [3.2, .5, 3.2]], ['box', '*#ffd21f', [0, 0, 0], [.5, 3.2, 3.2]]] },
@@ -192,27 +193,27 @@
     },
   };
   // how: cross = in your way, touch it. chase = grabs on, roll to shake it off. stare = too big to touch.
+  // Ordinary visitors below 100,000 m. The strange ones live above it, the scariest highest up.
   const GUESTS = [
     { k: 'hero', min: 400, max: 1500, how: 'hero', hello: 'Captain Zoom is here!', say: 'Captain Zoom gives you a push!' },
-    { k: 'whale', min: 400, max: 1700, how: 'cross', hello: 'A whale with a garden!', say: 'Bounced off a sky whale', snd: 'whale' },
     { k: 'pig', min: 1500, max: 3200, how: 'cross', say: 'Pigs can fly!' },
-    { k: 'jelly', min: 1500, max: 3400, how: 'cross', hello: 'Giant jellyfish!', say: 'Jelly bounce!', snd: 'whale' },
     { k: 'dragon', min: 3200, max: 6000, how: 'cross', say: 'Dragon toll paid', snd: 'growl' },
-    { k: 'moth', min: 3200, max: 6500, how: 'cross', hello: 'Moon moth!', say: 'Moth dust!', snd: 'flutter' },
-    { k: 'ufo', min: 6000, max: 10500, how: 'ufo', hello: 'Is that a UFO?', say: 'Beam me up!', snd: 'alien' },
-    { k: 'alien', min: 6000, max: 12000, how: 'cross', hello: 'It is waving at you', say: 'Alien high five!', snd: 'alien' },
-    { k: 'astro', min: 10000, max: 16500, how: 'cross', say: 'Lost astronaut high five!' },
-    { k: 'squid', min: 10000, max: 17000, how: 'chase', hello: 'Space squid!', say: 'Squid shaken off!', snd: 'growl' },
-    { k: 'watcher', min: 16000, max: 28000, how: 'cross', hello: 'Do not be afraid', say: 'Blessed!', snd: 'bell' },
-    { k: 'tall', min: 26000, max: 41000, how: 'stare', far: 70, size: 1.5, hello: 'Do not look at him', say: 'He let you go', snd: 'whisper' },
-    { k: 'gaze', min: 39000, max: 58000, how: 'stare', far: 115, size: 1.3, hello: 'Something is awake', say: 'It saw you', snd: 'shriek' },
-    { k: 'angler', min: 40000, max: 58000, how: 'chase', hello: 'BEHIND YOU', say: 'Escaped the angler!', snd: 'shriek' },
-    { k: 'fish', min: 56000, max: 78000, how: 'cross', hello: 'Three eyes. Two legs.', say: 'Mutant fish slap!', snd: 'growl' },
-    { k: 'gloop', min: 56000, max: 78000, how: 'chase', hello: 'It got out of the barrel', say: 'Gloop shaken off!', snd: 'gloop' },
-    { k: 'queen', min: 76000, max: 98000, how: 'chase', hello: 'The Hive Queen', say: 'Escaped the Queen!', snd: 'chitter' },
-    { k: 'alien', min: 77000, max: 98000, how: 'cross', say: 'Alien high five!', snd: 'alien' },
-    { k: 'skull', min: 96000, max: 1e9, how: 'stare', far: 105, size: 1.6, hello: 'The dead moon laughs', say: 'You outlived it', snd: 'laugh' },
-    { k: 'elder', min: 96000, max: 1e9, how: 'stare', far: 110, size: 1.7, hello: 'It has always been here', say: 'It blinked first', snd: 'shriek' },
+    { k: 'ufo', min: 6000, max: 1e5, how: 'ufo', hello: 'Is that a UFO?', say: 'Beam me up!', snd: 'alien' },
+    { k: 'astro', min: 10000, max: 1e5, how: 'cross', say: 'Lost astronaut high five!' },
+    { k: 'whale', min: 1e5, max: 1e9, how: 'cross', hello: 'A whale with a garden!', say: 'Bounced off a sky whale', snd: 'whale' },
+    { k: 'jelly', min: 1e5, max: 1e9, how: 'cross', hello: 'Giant jellyfish!', say: 'Jelly bounce!', snd: 'whale' },
+    { k: 'moth', min: 1e5, max: 1e9, how: 'cross', hello: 'Moon moth!', say: 'Moth dust!', snd: 'flutter' },
+    { k: 'alien', min: 1e5, max: 1e9, how: 'cross', hello: 'It is waving at you', say: 'Alien high five!', snd: 'alien' },
+    { k: 'fish', min: 1e5, max: 1e9, how: 'cross', hello: 'Three eyes. Two legs.', say: 'Mutant fish slap!', snd: 'growl' },
+    { k: 'squid', min: 105e3, max: 1e9, how: 'chase', hello: 'Space squid!', say: 'Squid shaken off!', snd: 'growl' },
+    { k: 'watcher', min: 105e3, max: 1e9, how: 'cross', hello: 'Do not be afraid', say: 'Blessed!', snd: 'bell' },
+    { k: 'angler', min: 110e3, max: 1e9, how: 'chase', hello: 'BEHIND YOU', say: 'Escaped the angler!', snd: 'shriek' },
+    { k: 'gloop', min: 110e3, max: 1e9, how: 'chase', hello: 'It got out of the barrel', say: 'Gloop shaken off!', snd: 'gloop' },
+    { k: 'tall', min: 115e3, max: 1e9, how: 'stare', far: 70, size: 1.5, hello: 'Do not look at him', say: 'He let you go', snd: 'whisper' },
+    { k: 'queen', min: 115e3, max: 1e9, how: 'chase', hello: 'The Hive Queen', say: 'Escaped the Queen!', snd: 'chitter' },
+    { k: 'gaze', min: 120e3, max: 1e9, how: 'stare', far: 115, size: 1.3, hello: 'Something is awake', say: 'It saw you', snd: 'shriek' },
+    { k: 'skull', min: 125e3, max: 1e9, how: 'stare', far: 105, size: 1.6, hello: 'The dead moon laughs', say: 'You outlived it', snd: 'laugh' },
+    { k: 'elder', min: 130e3, max: 1e9, how: 'stare', far: 110, size: 1.7, hello: 'It has always been here', say: 'It blinked first', snd: 'shriek' },
   ];
   function being(k) { if (!BEINGS[k]) return MODELS.visitor(k); const root = new T.Group(), r = new T.Group(); root.add(r); const tick = BEINGS[k](r); return { root, tick }; }
 
@@ -220,7 +221,7 @@
   const swirl = (a, b) => new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { t: { value: 0 }, a: { value: new T.Color(a) }, b: { value: new T.Color(b) } },
     vertexShader: 'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: 'varying vec2 u;uniform float t;uniform vec3 a,b;void main(){float r=length(u),g=atan(u.y,u.x),s=.5+.5*sin(g*5.+9./(r+.18)-t*7.);vec3 c=mix(a,b,s)*smoothstep(.12,.75,r)*1.5;c+=vec3(1.)*smoothstep(.1,.0,abs(r-.9));gl_FragColor=vec4(c,smoothstep(1.,.94,r));}' });
-  const HOLES = [{ k: 'hole1', a: '#5b1fff', b: '#31e3ff', name: 'Warp hole!', to: 20000, T: 6 }, { k: 'hole2', a: '#ff1f4d', b: '#ffb01f', name: 'THE DEEP HOLE', to: 100000, T: 9.5 }], swirls = [];
+  const HOLES = [{ k: 'hole1', a: '#5b1fff', b: '#31e3ff', name: 'Warp hole!', to: 20000, T: 6 }, { k: 'hole2', a: '#ff1f4d', b: '#ffb01f', name: 'THE DEEP HOLE', to: 125000, T: 9.5 }], swirls = [];
   HOLES.forEach((h, i) => { MODELS.props[h.k] = { r: 7, hole: i + 1, air: true, color: h.b, make(b) {
     const m = new T.Mesh(new T.PlaneGeometry(30, 30), swirl(h.a, h.b)); m.rotation.y = -Math.PI / 2; b.g.add(m); swirls.push(m.material); put(b.g, ringOf(12, a => ['oct', '*' + h.b, [0, Math.cos(a) * 16, Math.sin(a) * 16], [.8, 2, .8], [a, 0, 0]])); } }; });
   function makeTunnel() { const m = new T.Mesh(new T.CylinderGeometry(30, 30, 520, 28, 1, true).rotateX(Math.PI / 2), new T.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, side: T.BackSide, uniforms: { t: { value: 0 }, o: { value: 0 }, a: { value: new T.Color() }, b: { value: new T.Color() } },
@@ -233,7 +234,7 @@
     { id: 'big', name: 'Big Bomb', up: 1500, price: 500, need: 0, r: 60, size: 1, c: '#2b2f45', c2: '#ff6a13' },
     { id: 'nuke', name: 'Nuclear Bomb', up: 6000, price: 3000, need: 2, r: 170, size: 1.3, c: '#ffd21f', c2: '#1b1f3a' },
     { id: 'mega', name: 'Megaton Bomb', up: 22000, price: 12000, need: 4, r: 380, size: 1.7, c: '#e8262d', c2: '#ffffff' },
-    { id: 'tsar', name: 'Tsar Bomb', up: 70000, price: 45000, need: 6, r: 800, size: 2.4, c: '#3f5a3c', c2: '#ff3030' },
+    { id: 'tsar', name: 'Tsar Bomb', up: 110000, price: 45000, need: 6, r: 800, size: 2.4, c: '#3f5a3c', c2: '#ff3030' },
   ];
   function bomb(id) { if (bombs[id]) return bombs[id]; const b = BOMBS.find(q => q.id === id), g = new T.Group(), n = id === 'big' ? [['big', b.c, [0, 0, 0], 2], ['cyl', '#5b617d', [0, 2, 0], [.6, .8, .6]], ['ball', '*#ffb01f', [0, 2.9, 0], .5]] : [['big', b.c, [0, 0, 0], [1.6, 2.7, 1.6]], ['cyl', b.c2, [0, .3, 0], [1.63, .5, 1.63]], ['cone', b.c, [0, 2.6, 0], [1.2, 3, 1.2], [Math.PI, 0, 0]], ...ringOf(4, a => ['box', b.c2, [Math.cos(a) * 1.1, 3.4, Math.sin(a) * 1.1], [1.4, 1.8, .18], [0, -a, 0]]), ['ball', '*#ff3030', [-1.5, .9, 0], .35]];
     part(g, n); g.scale.setScalar(b.size); g.visible = false; scene.add(g); return bombs[id] = g; }

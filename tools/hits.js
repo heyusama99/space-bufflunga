@@ -1,4 +1,4 @@
-// Console checks for slams and collisions.
+// Console checks for collisions.
 window.run = n => { GAME.setPaused(false); for (let i = 0; i < n; i++) GAME.frame(1 / 60, false); GAME.frame(1 / 60); GAME.setPaused(true); };
 window.prep = () => { const s = CORE.newSave(); Object.assign(s, { car: 'phantom', owned: ['hatch', 'phantom'], cleared: 3, seen: 3, runs: 20, up: { engine: 2, ramp: 2, nitro: 2, wings: 2, armor: 3, magnet: 3 } }); GAME.save = s; GAME.drive(); go((c, m) => m === 'air' && c.x > 700); window.c = GAME.c; GAME.g.ghost = 0; };
 window.hitGiant = (x, y, v) => { prep(); Object.assign(c, { x, y, z: 0, vx: v, vy: -5 }); run(70); return ['giant in', v, 'out', Math.round(c.vx), 'x', Math.round(c.x), 'crashed', c.crashed, JSON.stringify(GAME.g.ko)].join(' '); };

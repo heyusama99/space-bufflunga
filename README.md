@@ -1,12 +1,12 @@
 # Giant Leap
 
-A 3D stunt-driving game for phones. Race down a huge ramp, time your launch, and fly over ten giants that get taller and further away. Flip, roll, slam and rocket your way into space, then spend your coins on upgrades and faster cars.
+A 3D stunt-driving game for phones. Race down a huge ramp, time your launch, and fly over ten giants that get taller and further away. Flip, roll, bomb and rocket your way into space, then spend your coins on upgrades and faster cars.
 
 Built with [three.js](https://threejs.org). It runs in a browser or as an Android app.
 
 ## New in 1.1
 
-Bombs you buy with coins, warp holes to 20,000 m and 100,000 m, and eleven sky worlds with their own scenery, beings and ambience. Worlds and beings are in `js/heights.js`, their sounds are built by `tools/scary.py`.
+Bombs you buy with coins, warp holes to 20,000 m and 125,000 m, and eleven sky worlds with their own scenery, beings and ambience. Worlds and beings are in `js/heights.js`, their sounds are built by `tools/scary.py`.
 
 ## Play
 
@@ -21,10 +21,10 @@ Bombs you buy with coins, warp holes to 20,000 m and 100,000 m, and eleven sky w
 | Tilt the phone | Steer (Android app) |
 | Tap | Launch when the rings meet at the end of the ramp |
 | Hold | Nitro |
-| Flick up, sideways, down | Backflip, barrel roll, slam |
-| Buttons on the right | Nitro, Slam and Rocket |
+| Flick up, down, sideways | Flips and barrel rolls |
+| Buttons on the right | Nitro and Rocket |
 
-Slams are strongest from high up, timed at the very top of a jump.
+The higher you fall from, the higher you bounce. Springs and giants' heads bounce you higher still.
 
 ## Project layout
 

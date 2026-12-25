@@ -33,7 +33,7 @@
     { id: 'ramp',   name: 'Ramp',   base: 140, grow: 2.05, note: 'Start from higher up' },
     { id: 'nitro',  name: 'Nitro',  base: 120, grow: 2.05,  note: 'Longer, stronger burn' },
     { id: 'wings',  name: 'Wings',  base: 130, grow: 2.05,  note: 'Less drag, more lift' },
-    { id: 'armor',  name: 'Springs', base: 100, grow: 2.05,  note: 'Higher, more slams' },
+    { id: 'armor',  name: 'Springs', base: 100, grow: 2.05,  note: 'Higher bounces' },
     { id: 'magnet', name: 'Magnet', base: 70, grow: 1.9,  note: 'Pull coins from afar' },
   ];
   const MAX = 12;
@@ -46,8 +46,8 @@
     { k: 'coins', t: 'Grab {n} coins', n: l => 25 + l * 7 }, { k: 'perfect', t: 'Nail a perfect launch', n: () => 1 },
     { k: 'air', t: 'Stay airborne for {n} seconds', n: l => 9 + l * 3 }, { k: 'top', t: 'Hit {n} km/h', n: l => 300 + l * 70 },
     { k: 'pads', t: 'Hit all 3 boost pads', n: () => 3 }, { k: 'clean', t: 'Make a clean landing', n: () => 1 },
-    { k: 'slam', t: 'Slam the ground or a giant', n: () => 1 }, { k: 'chain', t: 'Build a stunt chain of {n}', n: l => 4 + (l >> 1) },
-    { k: 'springs', t: 'Bounce on {n} springs', n: l => 2 + (l >> 2) }, { k: 'meet', t: 'Meet {n} sky visitors', n: l => l < 5 ? 1 : 2 }, { k: 'ko', t: 'Knock down {n} giants', n: l => l < 4 ? 1 : 2 }, { k: 'meteor', t: 'Go full meteor {n} times', n: l => l < 4 ? 1 : 2 }, { k: 'gift', t: 'Open {n} mystery gifts', n: l => l < 3 ? 1 : 2 }, { k: 'back', t: 'Bat a throw back at a giant', n: () => 1, need: 2 }, { k: 'moon', t: 'Bounce off the Moon', n: () => 1, need: 5 }, { k: 'high', t: 'Climb {n} m high', n: l => 90 + l * 90 }, { k: 'mega', t: 'Ride {n} sky boosters', n: l => l < 4 ? 1 : 2 }, { k: 'mo', t: 'Reach momentum {n}', n: l => Math.min(9, 4 + (l >> 1)) }, { k: 'power', t: 'Grab {n} power-ups', n: l => l < 3 ? 1 : 2 }, { k: 'head', t: 'Bounce off a giant\'s head', n: () => 1 },
+    { k: 'chain', t: 'Build a stunt chain of {n}', n: l => 4 + (l >> 1) },
+    { k: 'springs', t: 'Bounce on {n} springs', n: l => 2 + (l >> 2) }, { k: 'meet', t: 'Meet {n} sky visitors', n: l => l < 5 ? 1 : 2 }, { k: 'ko', t: 'Knock down {n} giants', n: l => l < 4 ? 1 : 2 }, { k: 'meteor', t: 'Go full meteor {n} times', n: l => l < 4 ? 1 : 2 }, { k: 'gift', t: 'Open {n} mystery gifts', n: l => l < 3 ? 1 : 2 }, { k: 'back', t: 'Bat a throw back at a giant', n: () => 1, need: 2 }, { k: 'moon', t: 'Bounce off the Moon', n: () => 1, need: 5 }, { k: 'high', t: 'Climb {n} m high', n: l => Math.round(4 * Math.pow(1.7, l)) * 100 }, { k: 'mega', t: 'Ride {n} sky boosters', n: l => l < 4 ? 1 : 2 }, { k: 'mo', t: 'Reach momentum {n}', n: l => Math.min(9, 4 + (l >> 1)) }, { k: 'power', t: 'Grab {n} power-ups', n: l => l < 3 ? 1 : 2 }, { k: 'head', t: 'Bounce off a giant\'s head', n: () => 1 },
   ];
   function fillMissions(s) {
     s.missions = (s.missions || []).filter(m => MISSIONS.some(d => d.k === m.k));
@@ -59,7 +59,7 @@
   // Run cards: pick one of three before every run. need: giants cleared before it can turn up.
   const CARDS = [
     { id: 'moon', name: 'Moon gravity', t: 'Everything floats. Fall a third slower.', c: '#8ea2ff', need: 0 }, { id: 'hot', name: 'Hot start', t: 'Leave the ramp with momentum already building.', c: '#ff6a13', need: 0 },
-    { id: 'slam', name: 'Slam master', t: 'Three extra slams.', c: '#ff4d7d', need: 0 }, { id: 'coin', name: 'Coin rush', t: 'Every coin pays double.', c: '#ffd21f', need: 0 },
+    { id: 'coin', name: 'Coin rush', t: 'Every coin pays double.', c: '#ffd21f', need: 0 },
     { id: 'tank', name: 'Big tank', t: 'Twice the nitro.', c: '#31e3ff', need: 0 }, { id: 'life', name: 'Lucky charm', t: 'Survive two wipeouts.', c: '#59e07a', need: 0 },
     { id: 'spring', name: 'Super springs', t: 'Springs throw you 40% higher.', c: '#22b8e6', need: 1 }, { id: 'gift', name: 'Gift party', t: 'Mystery gifts everywhere.', c: '#b06bff', need: 1 },
     { id: 'big', name: 'Big rig', t: 'A double-size car that flattens anything near it.', c: '#e8262d', need: 2 }, { id: 'fire', name: 'Long burn', t: 'Meteor mode lasts twice as long.', c: '#ff8a1f', need: 2 },
@@ -75,13 +75,12 @@
       H: 46 + u.ramp * 13,
       acc: (3.4 + u.engine * 2) * c.power,
       nitroT: 0.6 + u.nitro * 0.18,
-      nitroA: (11 + u.nitro * 2.4) * c.nitro,
+      nitroA: (15 + u.nitro * 3) * c.nitro,
       drag: 0.00016 * c.air * Math.pow(0.92, u.wings),
       glide: u.wings * 0.00002,
       tough: c.mass * (1 + u.armor * 0.3),
-      spring: 42 + u.armor * 5, // slam bounce speed, m/s
+      spring: 42 + u.armor * 5, // spring bounce speed, m/s
       topV: 75 + u.engine * 11 + u.ramp * 5,
-      slams: 1 + (u.armor >= 3 ? 1 : 0) + (u.armor >= 8 ? 1 : 0),
       magnet: 4.5 + u.magnet * 1.1,
       spin: 5 * c.spin,
     };
