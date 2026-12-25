@@ -4,6 +4,10 @@ A 3D stunt-driving game for phones. Race down a huge ramp, time your launch, and
 
 Built with [three.js](https://threejs.org). It runs in a browser or as an Android app.
 
+## New in 1.1
+
+Bombs you buy with coins, warp holes to 20,000 m and 100,000 m, and eleven sky worlds with their own scenery, beings and ambience. Worlds and beings are in `js/heights.js`, their sounds are built by `tools/scary.py`.
+
 ## Play
 
 - **Android:** download `GiantLeap.apk` from the [latest release](../../releases/latest) and open it on your phone (allow installs from this source when asked).

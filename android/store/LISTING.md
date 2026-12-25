@@ -21,7 +21,12 @@ Floor it down a gigantic ramp, nail the launch, and send your car soaring over g
 FLY HIGHER
 • Time your launch when the rings meet for a perfect boost
 • Hold for nitro, fire rockets and ride sky boosters higher and higher
-• Climb from blue sky through purple, red and the galaxy, all the way to deep space
+• Fly into warp holes that throw you 20,000 m up, then 100,000 m
+• Cross eleven worlds in the sky, from the Sky Isles and the Jelly Sea to the Void, the Fallout Zone and the Edge of Everything
+
+BOMBS AWAY
+• Buy a Big Bomb, a Nuclear Bomb, a Megaton Bomb or the mighty Tsar Bomb with coins you earn
+• Drop one under your own car and ride the blast up to 70,000 m
 
 SLAM AND BOUNCE
 • Slam down from the top of a jump for a massive bounce
@@ -31,7 +36,7 @@ SLAM AND BOUNCE
 TEN GIANTS TO BEAT
 • From a coin tycoon to a giant rubber duck, a kaiju and a golden king
 • Ten lands to cross: beaches, mushroom meadows, neon cities, crystal reefs and the moon
-• Meet sky visitors the higher you go: a caped hero, a flying pig, a dragon, a UFO and a lost astronaut
+• Meet twenty strange beings: a whale with a garden, waving aliens, a space squid, a three-eyed fish, the Hive Queen and something with far too many eyes
 
 UPGRADE AND COLLECT
 • Spend coins on engine, ramp, nitro, wings, springs and magnet
@@ -55,7 +60,7 @@ MADE FOR PHONES
 - **Privacy policy URL:** a public link to `PRIVACY.md` (for example its GitHub page)
 - **Ads:** No, the app does not contain ads
 - **App access:** All functionality is available without special access
-- **Content rating questionnaire:** a game with cartoon vehicles; no violence against people, no blood, no gambling, no user chat, no sharing of location or personal info. It should come out as Everyone / PEGI 3.
+- **Content rating questionnaire:** a cartoon driving game. Answer yes to mild cartoon or fantasy violence (giants get knocked over, and cartoon bombs, including nuclear ones, throw the car into the air) and yes to mildly scary fantasy creatures and sounds. No blood, no violence against real people, no gambling, no user chat, no sharing of location or personal info. Expect something like Everyone 10+ / PEGI 7; Google's form decides.
 - **Target audience:** pick the ages you want. If you include children under 13, Google applies its Families policy, which this app meets (no ads, no data collection), but needs extra declarations.
 - **Data safety:** No data is collected or shared. No data is sent off the device. (Progress is saved only on the phone.)
 - **Government apps, financial features, health:** No

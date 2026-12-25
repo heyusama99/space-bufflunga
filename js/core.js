@@ -66,7 +66,7 @@
     { id: 'sky', name: 'Sky pass', t: 'One more climb up the boosters.', c: '#5b7bff', need: 3 }, { id: 'glass', name: 'Glass cannon', t: 'Launch 25% faster, but coins pay half.', c: '#ff3fa4', need: 3 },
   ];
   const newSave = () => ({ v: 1, coins: 0, cleared: 0, best: 0, high: 0, runs: 0, car: 'hatch', owned: ['hatch'],
-    up: { engine: 0, ramp: 0, nitro: 0, wings: 0, armor: 0, magnet: 0 }, mute: false, seen: 0, missions: [], paint: {}, glow: 1 });
+    up: { engine: 0, ramp: 0, nitro: 0, wings: 0, armor: 0, magnet: 0 }, mute: false, seen: 0, missions: [], paint: {}, glow: 1, bombs: { big: 1, nuke: 0, mega: 0, tsar: 0 }, found: 0 }); // everyone starts with one free Big Bomb
 
   function stats(s) {
     const c = CARS.find(k => k.id === s.car) || CARS[0], u = s.up;
@@ -194,7 +194,7 @@
 
   const pay = {
     dist: x => Math.round(Math.max(0, x) * 0.22),
-    high: y => Math.round(y * 0.15),
+    high: y => Math.round(Math.min(y, 5000) * 0.15 + Math.max(0, y - 5000) * 0.04),
     coin: zone => Math.round(1 + zone * 0.5),
     first: i => Math.round(140 * Math.pow(1.5, i) / 10) * 10,
     again: i => 10 + i * 20,

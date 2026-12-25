@@ -32,12 +32,14 @@
 
   const level = () => Object.values(save.up).reduce((a, b) => a + b, 0) / (6 * C.MAX); // 0 to 1 over all upgrades
   let deal = null; // the run card in play
+  const tired = () => 1 / (1 + Math.pow(Math.max(0, g.t - 65 - 30 * g.lv - (g.bonusT || 0)) / 20, 2)), spent = () => tired() < .25; // very long runs lose their bounce; bombs and warp holes buy more time
+  const soft = H => { H *= tired(); if (H < 4000) return H; g.hiB = (g.hiB || 0) + 1; return 4000 + (H - 4000) * .3 * Math.pow(.5, g.hiB - 1); }; // bounces from extreme heights lose more each time, so a run still ends
   const vib = p => { if (touch && navigator.vibrate && !calm && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) try { navigator.vibrate(p); } catch (e) {} };
   function setup() { // fresh attempt on the current upgrades
     st = C.stats(save); ramp = C.buildRamp(st.H); pads = W.setRamp(ramp); c = C.newCar(st); const p = C.rampAt(ramp, c.s); c.x = p.x; c.y = p.y;
     g = { coins: 0, coinN: 0, trick: 0, bank: 0, tricks: 0, smash: 0, smashN: 0, best: 0, flip: 0, roll: 0, air: 0, idle: 0, gear: 1, shift: 0, kick: 0, full: false, s: {}, chain: 0, chainT: 0, slams: st.slams, slam: false, ko: {}, seen: {}, lap: {}, first: {}, extra: 0, sky: 2, road: 60, piece: 0, nextGiant: 1e9, sprung: 0, guestT: 2.5, seedT: 6, met: {}, life: 0, dbl: 0, ghost: 0, done: {}, judged: false, perfect: false, passed: {}, newly: [], bonk: 0, mo: 0, moL: 0, moT: 0, moTop: 0, push: null, mark: null, megaT: .8, megaN: 0, rung: -1, climbs: 0, rockets: 1 + Math.floor(level() * 3), lv: level(), moMax: Math.min(10, 4 + Math.round(level() * 9)), rides: 1 + Math.floor(level() * 2.5), high: 0, mile: 0, drag0: st.drag, top0: st.topV, nit0: st.nitroA, landed: false, maxY: 0, t: 0, hitGiant: null, lipT: 0 };
-    Object.assign(g, { card: deal, meteor: 0, metCool: 4, big: 0, tiny: 0, size: 1, shots: [], shotT: 0, moon: null, mooned: false, rec: false, giftT: 5, axis: 0, auto: null });
-    if (deal === 'slam') g.slams += 3; if (deal === 'tank') { st.nitroT *= 2; c.fuel = st.nitroT; } if (deal === 'life') g.life = 2; if (deal === 'sky') g.rides++; if (moonM) moonM.visible = false; shotPool.forEach(q => { q.g.visible = false; });
+    Object.assign(g, { card: deal, meteor: 0, metCool: 4, big: 0, tiny: 0, size: 1, shots: [], shotT: 0, blast: null, fuse: null, boomT: 0, hole: null, luck: [(save.found || 0) < 7 || Math.random() < .75, (save.found || 0) < 11 || Math.random() < .65], holeT: 1, holed: 0, layer: -1, layerTop: -1, hiB: 0, tun: 0, tunI: 0, grab: 0, moon: null, mooned: false, rec: false, giftT: 5, axis: 0, auto: null });
+    if (deal === 'slam') g.slams += 3; if (deal === 'tank') { st.nitroT *= 2; c.fuel = st.nitroT; } if (deal === 'life') g.life = 2; if (deal === 'sky') g.rides++; if (moonM) moonM.visible = false; shotPool.forEach(q => { q.g.visible = false; }); BOMBS.forEach(b => { HEIGHTS.bomb(b.id).visible = false; }); HEIGHTS.calm();
     fresh = {}; slow = 1; dir.set(1, 0); W.giants.forEach(q => q.stand()); dropGuest(); layout(); showCar(save.car); place(0);
   }
 
@@ -45,7 +47,7 @@
   const pool = {};
   function take(kind) { const l = pool[kind] || (pool[kind] = []); let p = l.find(o => !o.use); if (!p) { p = { kind, d: MODELS.props[kind], m: MODELS.prop(kind) }; W.scene.add(p.m); l.push(p); } p.use = true; p.dead = p.gone = false; p.fly = null; props.push(p); return p; }
   const nearGiant = (x, pad) => W.giants.some(q => Math.abs(q.def.x - x) < q.r * 1.15 + (pad || 8));
-  const lay = (k, x, y, z) => { const p = take(k); p.x = x; p.y = y; p.z = z; p.m.position.set(x, y, z); p.m.rotation.set(0, 0, 0); p.m.rotation.y = p.d.bounce || p.d.ring || p.d.mega ? 0 : rr(-.5, .5); p.m.visible = false; return p; };
+  const lay = (k, x, y, z) => { const p = take(k); p.x = x; p.y = y; p.z = z; p.m.position.set(x, y, z); p.m.rotation.set(0, 0, 0); p.m.rotation.y = p.d.bounce || p.d.ring || p.d.mega || p.d.hole ? 0 : rr(-.5, .5); p.m.visible = false; return p; };
   const any = l => l[Math.floor(Math.random() * l.length)];
   const coin = (x, y, z) => { if (W.coins.length < W.NC) W.coins.push({ x, y: Math.max(1.8, y), z }); };
   // Road set pieces. Each gets a start x and returns how much road it used.
@@ -117,11 +119,11 @@
     while (g.moL < l) { g.moL++; if (g.moL > g.moTop) { g.moTop = g.moL; top('mo', g.moL); if (mode === 'air' || mode === 'ground') { c.vx += (2 + g.moL * .7) * K.surge; if (mode === 'air' && !g.slam) c.vy += (2 + g.moL * .5) * K.surge; } SND.surge(g.moL); g.kick = 1; g.flame = Math.max(g.flame || 0, .35); if (MO[g.moL]) pop(MO[g.moL], g.moL > 6); if (g.moL === 5) SND.voice('level'); } }
   }
   function momentum(dt) {
-    g.metCool -= dt; if (g.meteor > 0) { g.mo = Math.max(1, g.moMax * (.35 + .65 * g.meteor / g.metLen)); g.moT = 3; } else if (g.mo >= g.moMax - .02 && g.metCool < 0 && mode !== 'ramp' && !c.crashed) meteor();
+    g.metCool -= dt; if (g.meteor > 0) { g.mo = Math.max(1, g.moMax * (.35 + .65 * g.meteor / g.metLen)); g.moT = 3; } else if (g.mo >= g.moMax - .02 && g.metCool < 0 && mode !== 'ramp' && !c.crashed && !spent()) meteor();
     g.moT -= dt; if (g.moT < 0 && !g.push) g.mo = Math.max(0, g.mo - dt * (mode === 'ground' ? 2.2 : .4)); g.moL = Math.min(g.moL, Math.floor(g.mo) + (g.mo % 1 > .6 ? 1 : 0)); const M = g.mo / 10;
-    st.drag = g.drag0 * (1 - K.drag * M); st.topV = g.top0 * (1 + .6 * M); st.nitroA = g.nit0 * (1 + .5 * M);
-    const late = g.t - K.hold - 45 * g.lv; if (late > 0 && mode === 'air' && !g.push) { // long runs get heavier, so every run ends with one last great fall
-      if (!g.heavy) { g.heavy = true; pop('Gravity is catching up', true); SND.slam(); } const h = Math.min(4, late / 22) * K.heavy; c.vy -= C.G * h * dt; if (c.vx > 30) c.vx -= c.vx * .03 * h * dt; }
+    st.drag = g.drag0 * (1 - K.drag * M) / (1 + Math.max(0, c.y - 1500) / 2500); if (mode === 'air' && c.y > 3000 && !c.crashed && c.vx < 75) c.vx += (75 - c.vx) * dt; if (mode === 'air' && c.y > 5000 && c.vx > 80) c.vx -= (c.vx - 80) * Math.min(1, 1.5 * dt); st.topV = g.top0 * (1 + .6 * M); st.nitroA = g.nit0 * (1 + .5 * M);
+    const late = g.t - K.hold - 45 * g.lv; if (late > 0 && mode === 'air' && !g.push && !g.blast && c.y < 6000) { // long runs get heavier, so every run ends with one last great fall
+      if (!g.heavy) { g.heavy = true; pop('Gravity is catching up', true); SND.slam(); } const h = (Math.min(4, late / 22) + (spent() ? 5 : 0)) * K.heavy; c.vy -= C.G * h * dt; if (c.vx > 30) c.vx -= c.vx * .03 * h * dt; }
     if (mode === 'air' && !g.slam && (g.card === 'moon' || g.tiny > 0)) c.vy += C.G * (g.card === 'moon' ? .34 : .5) * dt;
     if (mode === 'air' && !g.push && c.y < 300 && c.vx > st.topV) c.vx -= (c.vx - st.topV) * K.air * dt; // thick air low down, so booster speed burns off on the way back in
   }
@@ -138,7 +140,7 @@
   const GIFTS = [
     ['Giant car!', () => { g.big = 9; }], ['Pocket-size car!', () => { g.tiny = 9; c.vy = Math.max(c.vy, 0) + 20; }], ['Two free slams', () => { g.slams += 2; }], ['Nitro refill!', () => { c.fuel = st.nitroT; }],
     ['Surprise rocket!', () => { const F = .35 + .5 * g.lv; c.vy = Math.max(c.vy, 8); if (mode === 'ground') { mode = 'air'; g.landed = false; } g.push = { t: 1.3, x: 25 * F, y: 60 * F, c: '#ff6a13' }; }],
-    ['Coin shower!', () => { g.dbl = Math.max(g.dbl, 8); for (let i = 0; i < 48; i++) { const t = .5 + i * .035; coin(c.x + c.vx * t, Math.max(2, c.y + c.vy * t - .5 * C.G * t * t + Math.sin(i * .8) * 4), clamp(c.z + Math.cos(i * .8) * 5, -13, 13)); } }], ['Meteor in a box!', () => { if (g.meteor > 0) g.meteor = g.metLen; else meteor(); }],
+    ['Free bomb!', () => { save.bombs.big = stock('big') + 1; store(); bombBar(); }], ['Coin shower!', () => { g.dbl = Math.max(g.dbl, 8); for (let i = 0; i < 48; i++) { const t = .5 + i * .035; coin(c.x + c.vx * t, Math.max(2, c.y + c.vy * t - .5 * C.G * t * t + Math.sin(i * .8) * 4), clamp(c.z + Math.cos(i * .8) * 5, -13, 13)); } }], ['Meteor in a box!', () => { if (g.meteor > 0) g.meteor = g.metLen; else meteor(); }],
   ];
   function openGift(p, i) { const q = GIFTS[i == null ? Math.floor(Math.random() * GIFTS.length) : i]; if (p) { p.m.visible = false; W.fx.confetti(p.x, p.y, p.z, c.vx); } stat('gift'); addMo(.6); SND.gift(); vib(30); pop(q[0], true); q[1](); }
   // ---------- giants fight back: roll into a throw to bat it home
@@ -162,23 +164,21 @@
   }
   // ---------- the Moon: climb high enough and you get to bounce off it
   function moonshot(dt) {
-    const m = g.moon; if (!m) { if (g.mooned || mode !== 'air' || c.crashed || g.push || g.mark || c.y < 2800 || c.vx < 40) return; g.mooned = true; if (!moonM) W.scene.add(moonM = MODELS.moon()); moonM.visible = true; const T = 4.5; g.moon = { x: c.x + c.vx * T, y: c.y + c.vy * T - .5 * C.G * T * T - 62, hit: false }; pop('Is that the Moon?', true); SND.power(); return; }
+    const m = g.moon; if (!m) { if (g.mooned || mode !== 'air' || c.crashed || g.push || g.blast || g.hole || g.mark || c.y < 2800 || c.y > 16000 || Math.abs(c.vy) > 420 || c.vx < 40) return; g.mooned = true; if (!moonM) W.scene.add(moonM = MODELS.moon()); moonM.visible = true; const T = 4.5; g.moon = { x: c.x + c.vx * T, y: c.y + c.vy * T - .5 * C.G * T * T - 62, hit: false }; pop('Is that the Moon?', true); SND.power(); return; }
     const t = (m.x - c.x) / Math.max(30, c.vx); if (!m.hit && t > 0) m.y += (c.y + c.vy * t - .5 * C.G * t * t - 61 - m.y) * Math.min(1, 5 * dt); moonM.position.set(m.x, m.y, 0); moonM.rotation.z = -time * .05;
     if (!m.hit && t <= .02) { m.hit = true; const F = .4 + .6 * g.lv; c.vy = Math.max(Math.abs(c.vy) * .6, 170 * F); c.vx += 70 * F; g.slam = false; c.crashed = false; c.pitch = c.roll = c.w = 0; g.flip = g.roll = 0; stat('moon'); save.moon = (save.moon || 0) + 1; addMo(2); bonus(400 + zi() * 60, 'Moon bounce!', true); SND.boing(); SND.boom(); bump(2); flash(.5); vib([60, 40, 120]); W.fx.puff(c.x, c.y, c.z, '#fff6cf', 14, 1.6, 26); W.fx.confetti(c.x, c.y, c.z, c.vx); }
     if (m.x < c.x - 900) { g.moon = null; moonM.visible = false; }
   }
   // ---------- sky boosters: the higher you are, the harder they throw you
   const MEGA = [['mrocket', 60], ['mjet', 160], ['mcomet', 330], ['mwarp', 600], ['mnova', 1000]];
-  const MILES = [[100, 'Cloud level'], [300, 'Above the clouds'], [600, 'Stratosphere'], [1000, 'Edge of space'], [2000, 'Deep space'], [4000, 'Where did the planet go?']];
   function boosters(dt) {
     const q = g.mark; g.high = Math.max(g.high, c.y); top('high', Math.floor(g.high));
-    if (g.mile < MILES.length && c.y > MILES[g.mile][0]) { bonus(30 + g.mile * 45, MILES[g.mile][1], true); SND.good(); g.mile++; }
     if (g.push) { const P = g.push; P.t -= dt; c.vx += P.x * dt; c.vy += (P.y + C.G) * dt; g.flame = .2; g.kick = Math.max(g.kick || 0, .8); bump(.55); if (Math.random() < dt * 30) W.fx.puff(c.x - 8, c.y + 1, c.z, Math.random() < .5 ? P.c : '#ffffff', 1, .8, 5); if (P.t <= 0) g.push = null; }
     if (q) { // stays on your flight path, so getting it is all about steering
-      const t = (q.x - c.x) / Math.max(20, c.vx); if (q.dead || !q.use || t < -.2 || mode !== 'air') { if (!q.dead) q.gone = true; g.mark = null; g.megaT = 2.2; return; }
+      const t = (q.x - c.x) / Math.max(20, c.vx); if (q.dead || !q.use || t < -.2 || mode !== 'air' || g.blast) { if (!q.dead) q.gone = true; g.mark = null; g.megaT = 2.2; return; }
       if (!g.slam) q.y += (Math.max(30, c.y + c.vy * t - .5 * C.G * t * t) - q.y) * Math.min(1, 5 * dt); return;
     }
-    if (mode !== 'air' || c.crashed || g.push || g.slam || c.vx < 25 || g.climbs >= g.rides || !K.boost) return; g.megaT -= dt; if (g.megaT > 0) return;
+    if (mode !== 'air' || c.crashed || g.push || g.slam || g.blast || g.hole || Math.abs(c.vy) > 420 || c.vx < 25 || g.climbs >= g.rides || tired() < .5 || !K.boost) return; g.megaT -= dt; if (g.megaT > 0) return;
     const T = 2.5, y = c.y + c.vy * T - .5 * C.G * T * T, x = c.x + c.vx * T, l = MEGA.filter((m, i) => i > g.rung && Math.max(c.y, y) > m[1]); if (!l.length || y < 40 || W.giants.some(w => Math.abs(w.def.x - x) < w.def.h * .6 + 20 && y < w.def.h * 1.2)) { g.megaT = .3; return; }
     const k = l[0][0], z = clamp(c.z + (c.z > 0 ? -1 : 1) * rr(6, 14), -LANE + 2, LANE - 2); g.mark = lay(k, x, y, z);
   }
@@ -196,12 +196,50 @@
   // Slam power comes from height, and the most of it from slamming right at the top of the jump.
   // q is how close to the top it was pressed: 1 at the peak, less while still rising or once falling (by height and by vertical speed).
   function startSlam() {
-    if (mode !== 'air' || c.crashed || g.slam || g.slams < 1 || c.y < 5) return; const apex = c.vy > 0 ? c.y + c.vy * c.vy / (2 * C.G) : Math.max(g.top || 0, c.y), q = clamp(c.y / Math.max(1, apex), 0, 1) * clamp(1 - Math.abs(c.vy) / 60, 0, 1);
-    g.slams--; g.slam = true; g.push = null; g.slamH = c.y; g.slamQ = q; c.vy = Math.min(c.vy, -150); c.w = 0; g.fallen = c.y; SND.slam(); bump(1); g.kick = 1; flash(.15);
+    if (mode !== 'air' || c.crashed || g.slam || g.slams < 1 || c.y < 5) return; const apex = g.blast && c.vy > 0 ? g.blast.top : c.vy > 0 ? c.y + c.vy * c.vy / (2 * C.G) : Math.max(g.top || 0, c.y), q = clamp(c.y / Math.max(1, apex), 0, 1) * clamp(1 - Math.abs(c.vy) / 60, 0, 1);
+    g.slams--; g.slam = true; g.push = null; g.blast = null; g.slamH = c.y; g.slamQ = q; c.vy = Math.min(c.vy, -150); c.w = 0; g.fallen = c.y; SND.slam(); bump(1); g.kick = 1; flash(.15);
     pop(q > .93 ? 'Perfect slam!' : q > .75 ? 'Good slam' : c.vy > 0 ? 'Early slam' : 'Late slam', q > .93); if (q > .93) SND.perfect();
   }
   const slamHeight = (k, base) => Math.max(base || 12, (g.slamH || 0) * (k + 1.25 * Math.pow(g.slamQ || 0, 2))) * (1 + g.mo * .02); // how high a slam sends you back
-  function climb(H) { c.vy = Math.sqrt(2 * C.G * Math.max(0, H)); c.climb = true; g.top = 0; } // launch so the car rises about H metres
+  // Launch so the car rises about H metres. Beyond 2.5 km the rise is flown by blastOff, so it takes seconds and not minutes.
+  function climb(H) { H = soft(Math.max(0, H)); c.climb = true; g.top = 0; g.blast = null; if (H > 2500) blastOff(H); else c.vy = Math.sqrt(2 * C.G * H); }
+  const riseTime = H => 12 * Math.pow(H / 1000, .11);
+  function blastOff(dy, T, wait) { dy = Math.min(dy, Math.max(dy * .2, 130000 - c.y)); T = T || riseTime(dy); g.push = null; g.slam = false; g.fallT = 0; g.blast = { t: -(wait || 0), T, dy, top: c.y + dy }; c.vy = wait ? 60 : 2 * dy / T; c.climb = true; if (mode === 'ground') { mode = 'air'; g.landed = false; g.maxY = 0; } g.guestT = Math.max(g.guestT, 1.5); }
+  function rising(dt) { // steady deceleration from a huge launch speed to nothing at the top
+    const b = g.blast; b.t += dt; if (b.t < 0) { c.vy = 60; } else if (b.t >= b.T) { g.blast = null; g.top = c.y; c.vy = 0; if (b.warp) pop(fmt(c.y) + ' m!', true); } else c.vy = 2 * b.dy / b.T * (1 - b.t / b.T);
+    c.vx += ((b.warp ? 70 : 90) - c.vx) * Math.min(1, 2 * dt); g.flame = .2; g.kick = Math.max(g.kick || 0, .5); if (b.t < 1.5 || b.warp) bump(.5);
+  }
+
+  // ---------- bombs: drop one, half a second of fuse, then hold on
+  const BOMBS = HEIGHTS.BOMBS, stock = id => (save.bombs || (save.bombs = {}))[id] || 0;
+  const canBomb = id => stock(id) > 0 && (mode === 'air' || mode === 'ground') && !g.fuse && !g.boomT;
+  function dropBomb(id) {
+    if (!canBomb(id)) return; const b = BOMBS.find(q => q.id === id); save.bombs[id]--; store(); g.fuse = { b, t: .6, x: c.x, y: c.y, z: c.z, v: 0, m: HEIGHTS.bomb(id) }; g.fuse.m.visible = true; g.idle = 0; SND.fuse(); vib(30); bombBar();
+  }
+  function bombing(dt) {
+    g.boomT = Math.max(0, g.boomT - dt); const f = g.fuse; if (!f) return; f.t -= dt; f.v += 70 * dt; f.x = c.x; f.y = Math.max(f.b.size * 2, Math.min(c.y, f.y) - f.v * dt); f.m.position.set(f.x, f.y, f.z); f.m.rotation.y += 9 * dt; if (f.t > 0) return;
+    const b = f.b, lv = BOMBS.indexOf(b), low = c.y < b.r * 1.5; f.m.visible = false; g.fuse = null; g.boomT = 1.9; g.bonusT = Math.max(g.bonusT || 0, g.t - 65 - 30 * g.lv) + 15 + lv * 8; HEIGHTS.explode(c.x + b.r * 3, low ? 0 : c.y - b.r * 1.3, -b.r * 1.1, b.r); W.fx.puff(c.x, c.y - 4, c.z, '#ffd24a', 24, 5, 30); W.fx.puff(c.x, c.y - 5, c.z, '#ff6418', 24, 7, 40); W.fx.burst(c.x, Math.max(1, c.y - 4), c.z, ['#ff6a13', '#ffd21f', '#2b2f45'], 60, c.vx, 1.5); SND.nuke(lv);
+    c.crashed = false; c.pitch = c.roll = c.w = 0; g.flip = g.roll = 0; g.auto = null; g.bn = 0; blastOff(b.up, riseTime(b.up) * .75, 1.1); flash(1); bump(2); vib([80, 40, 200]); stat('bomb'); addMo(1 + lv);
+    let n = 0; if (low) for (const p of props) if (!p.dead && !p.d.air && !p.d.flat && Math.abs(p.x - c.x) < b.r) { p.dead = true; n++; smashed(p, 60); }
+    let k = 0; W.giants.forEach((q, i) => { if (!q.fall && c.y < b.r + q.def.h && Math.abs(q.def.x - c.x) < b.r) { q.ko(i % 2 ? 1 : -1, 160); g.ko[i] = true; stat('ko'); k++; } });
+    bonus(60 + lv * 120 + n * 8 + k * 60, b.name.toUpperCase() + '!', true); if (k) pop(k > 1 ? k + ' giants flattened' : 'Giant flattened', true);
+  }
+  // ---------- warp holes: one waits above the clouds, a much deeper one far above that
+  function holes(dt) {
+    const h = g.hole; if (h) { const t = (h.x - c.x) / Math.max(20, c.vx); if (h.dead || !h.use || t < -.2 || mode !== 'air' || g.blast || g.slam) { if (!h.dead) { h.gone = true; if (t < -.2) pop('Missed the warp hole'); } g.hole = null; g.holeT = 5; return; }
+      h.y += (Math.max(40, c.y + c.vy * t - .5 * C.G * t * t) - h.y) * Math.min(1, 5 * dt); if (h.d.hole === 2) h.z = h.z0 + Math.sin(g.t * 1.6) * 6; h.m.position.z = h.z; return; }
+    const i = g.holed; if (i > 1 || mode !== 'air' || c.crashed || g.blast || g.slam || g.push || g.mark || (g.moon && !g.moon.hit) || c.vx < 25 || Math.abs(c.vy) > 600 || save.cleared < [3, 5][i] || !g.luck[i] || c.y < [1200, 15000][i] || (!i && c.y > 15000)) return; g.holeT -= dt; if (g.holeT > 0) return;
+    if (tired() < .5) return; const T = 2.8; g.hole = lay(HEIGHTS.HOLES[i].k, c.x + c.vx * T, c.y + c.vy * T - .5 * C.G * T * T, clamp(c.z + (c.z > 0 ? -1 : 1) * rr(12, 17), -LANE + 3, LANE - 3)); g.hole.z0 = clamp(g.hole.z, -7, 7); g.hole.m.rotation.y = 0; pop(i ? 'What is THAT?' : 'A hole in the sky!', true); SND.warpNear();
+  }
+  function enterHole(p) {
+    const i = p.d.hole - 1, h = HEIGHTS.HOLES[i]; p.m.visible = false; g.hole = null; g.holed = i + 1; g.holeT = 1.2; g.tunI = i; c.crashed = false; c.pitch = c.roll = c.w = 0; c.fuel = st.nitroT; blastOff(Math.max(4000, h.to - c.y), h.T); g.blast.warp = true; g.bonusT = (g.bonusT || 0) + 15 + i * 15; stat('warp'); addMo(2); bonus(150 + i * 600, h.name, true); SND.warp(i); flash(.8); bump(2); vib([30, 20, 30, 20, 120]);
+  }
+  // ---------- the layers of the sky: a name, a present the first time, and sometimes a perk
+  function layers(dt) {
+    const i = HEIGHTS.at(c.y); if (i !== g.layer) {
+      const up = i > g.layer; g.layer = i; if (up && i > g.layerTop) { const L = HEIGHTS.LAYERS[i], fresh = !real && i >= (save.found || 0); g.layerTop = i; g.guestT = Math.min(g.guestT, g.blast ? .5 : 1.2); chip('layer', 'top', L.name, 2.2, { small: fresh ? 'New world  +' + fmt(L.gift) : L.perk || fmt(L.y) + ' m' }); if (fresh) { for (let j = save.found || 0; j <= i; j++) g.trick += HEIGHTS.LAYERS[j].gift; save.found = i + 1; store(); SND.mission(); } else SND.good(); addMo(.5); } }
+    if (i < 0 || c.crashed) return; const id = HEIGHTS.LAYERS[i].id; if (id === 'gold') g.dbl = Math.max(g.dbl, .3); if (id === 'fallout' && !spent()) c.fuel = Math.min(st.nitroT, c.fuel + st.nitroT * .22 * dt);
+  }
   function shock() { vib(70); // slam lands: flatten everything close and bounce back up, twice as hard as before
     g.slam = false; stat('slam'); c.crashed = false; c.pitch = c.roll = c.w = 0; c.y = .1; c.vx = Math.max(c.vx * 1.04, 40); climb(slamHeight(.35, 12)); regrip(); mode = 'air'; g.landed = false; g.flip = g.roll = g.maxY = 0; let n = 0;
     for (const p of props) if (!p.dead && !p.d.air && !p.d.flat && Math.hypot(p.x - c.x, p.z - c.z) < 34) { p.dead = true; n++; smashed(p, 40); }
@@ -217,7 +255,7 @@
   }
   // Rocket: a short, hard shove upwards. A few per run, more with better upgrades.
   function rocket() {
-    if (mode !== 'air' || c.crashed || g.rockets < 1 || g.meteor > 0) return; g.rockets--; g.slam = false; c.vy = Math.max(c.vy, 8); const F = .55 + .45 * g.lv; g.push = { t: 1.2, x: 20 * F, y: 150 * F, c: '#ff6a13' }; stat('power');
+    if (mode !== 'air' || c.crashed || g.rockets < 1 || g.meteor > 0 || g.blast) return; g.rockets--; g.slam = false; c.vy = Math.max(c.vy, 8); const F = .55 + .45 * g.lv; g.push = { t: 1.2, x: 20 * F, y: 150 * F, c: '#ff6a13' }; stat('power');
     pop('Rocket!', true); SND.mega(0); bump(1.2); vib(40); g.flame = 1.2; W.fx.puff(c.x - 3, c.y, c.z, '#ff6a13', 8, 1, 16);
   }
   // Props never slow you down. Brittle ones shatter, the rest get punted down the road.
@@ -226,7 +264,7 @@
   // Springs catch the car before the road does. A slam onto one is the biggest bounce there is.
   function spring(p) {
     const hard = g.slam, fall = Math.max(0, -c.vy); g.slam = false; if (hard) stat('slam'); g.sprung++; p.squash = 1; c.crashed = false; c.y = 1.6; c.pitch = c.roll = c.w = 0;
-    const M = g.mo / 10 * K.bounce; regrip(); c.vy = Math.min(st.spring * (hard ? 2.2 + .9 * M : 1.4 + .7 * M), Math.max(fall * (.45 + .3 * M), (st.spring + st.H * .08) * (1 + .4 * M) * Math.max(.2, 1 - Math.max(0, g.sprung - 2) * .13)) * (hard ? 1.5 : 1)) * (g.card === 'spring' ? 1.4 : 1); if (hard) climb(slamHeight(.55, 30) * (g.card === 'spring' ? 1.4 : 1)); else g.top = 0; c.vx = hard ? Math.max(c.vx * 1.03, 45) : c.vx * (.78 + .1 * M); mode = 'air'; g.landed = false; g.flip = g.roll = g.maxY = 0; stat('springs'); addMo(hard ? 1 : .4);
+    const M = g.mo / 10 * K.bounce; regrip(); c.vy = Math.min(st.spring * (hard ? 2.2 + .9 * M : 1.4 + .7 * M), Math.max(fall * (.45 + .3 * M), (st.spring + st.H * .08) * (1 + .4 * M) * Math.max(.2, 1 - Math.max(0, g.sprung - 2) * .13)) * (hard ? 1.5 : 1)) * (g.card === 'spring' ? 1.4 : 1) * Math.sqrt(tired()); if (hard) climb(slamHeight(.55, 30) * (g.card === 'spring' ? 1.4 : 1)); else g.top = 0; c.vx = hard ? Math.max(c.vx * 1.03, 45) : c.vx * (.78 + .1 * M); mode = 'air'; g.landed = false; g.flip = g.roll = g.maxY = 0; stat('springs'); addMo(hard ? 1 : .4);
     bonus((hard ? 40 : 14) + zi() * 8, hard ? 'Mega bounce!' : 'Boing', hard); SND.boing(); bump(hard ? 1.6 : .7); if (hard) { SND.boom(); flash(.35); } W.fx.puff(c.x, 1.5, c.z, '#59f0ff', hard ? 12 : 6, 1, hard ? 20 : 12);
   }
   const springHere = () => props.find(p => p.kind === 'tramp' && !p.dead && Math.abs(p.x - c.x) < 9.5 && Math.abs(p.z - c.z) < 9);
@@ -298,7 +336,8 @@
       if (dx > 2 * u && !g.passed[i] && c.x > 0) {
         g.passed[i] = true; const over = (g.over && g.over[i] != null ? g.over[i] : c.y) - q.def.h;
         if (g.ko[i]) ; else if (over < -q.def.h * .5) { bonus(60 + i * 60, 'Through the legs!', true); SND.perfect(); } else if (over < 4 + q.def.h * .07) { bonus(25 + i * 30, 'Close shave'); SND.good(); }
-        if (i >= save.cleared) { save.cleared = i + 1; g.newly.push(i); g.first[i] = !!g.ko[i]; store(); pop(`Level ${i + 1} cleared!`, true); SND.win(); W.fx.confetti(c.x + 8, c.y, c.z, c.vx); flash(.35); goalUI(); }
+        if (i >= save.cleared && g.high > 6000 && ((c.y > 6000 && g.spaced) || i > save.cleared)) { if (!g.tooHigh) { g.tooHigh = true; pop('One giant per trip to space'); } }
+        else if (i >= save.cleared) { if (c.y > 6000) g.spaced = true; save.cleared = i + 1; g.newly.push(i); g.first[i] = !!g.ko[i]; store(); pop(`Level ${i + 1} cleared!`, true); SND.win(); W.fx.confetti(c.x + 8, c.y, c.z, c.vx); flash(.35); goalUI(); }
       }
       if (Math.abs(dx) < u * .3) (g.over = g.over || {})[i] = c.y;
       if (Math.abs(dx) > u * 7) return;
@@ -327,11 +366,11 @@
       const d = p.d, cy = c.y + 1.2, dx = c.x - p.x, dz = c.z - p.z, ty = d.air ? p.y : 2.2, r = d.r * (d.air ? 1 : 1.1) + 1.3 + (d.flat || d.bounce ? 0 : reach);
       if (d.flat ? (Math.abs(dx) > r || Math.abs(dz) > r || c.y > 1.5) : (Math.abs(dx) > (d.ring ? 4 : r) || Math.hypot(d.ring ? 0 : dx, dz, cy - ty) > (d.ring ? 5.6 : r))) continue;
       p.dead = true; const z = zi();
-      if (d.mega) { ride(p); continue; } if (d.gift) { openGift(p); continue; }
+      if (d.hole) { if (!g.blast && !g.slam) enterHole(p); continue; } if (d.mega) { ride(p); continue; } if (d.gift) { openGift(p); continue; }
       if (d.pick) { p.m.visible = false; addMo(.5); stat('power'); SND.power(); W.fx.puff(p.x, p.y, p.z, d.color, 16, 1.4, 16); if (d.pick === 'fuel') { c.fuel = Math.min(st.nitroT, c.fuel + st.nitroT * .6); pop('Nitro refill!', true); } else if (d.pick === 'life') { g.life = 1; pop('Second chance ready', true); } else { g.dbl = 9; pop('Double coins!', true); } continue; }
-      if (d.ring) { stat('rings'); const v = Math.hypot(c.vx, c.vy), k = v < st.topV ? 1 + (6 + v * .03) / v : 1; c.vx *= k; c.vy = c.vy * k + 3; c.fuel = Math.min(st.nitroT, c.fuel + st.nitroT * .2); bonus(d.pay + z * 5, 'Speed ring'); SND.ring(); g.flame = .5; W.fx.puff(p.x, p.y, p.z, '#59f0ff', 14, 1.4, 14); p.m.visible = false; continue; }
+      if (d.ring && spent()) { p.m.visible = false; continue; } if (d.ring) { stat('rings'); const v = Math.hypot(c.vx, c.vy), k = v < st.topV ? 1 + (6 + v * .03) / v : 1; c.vx *= k; c.vy = c.vy * k + 3; c.fuel = Math.min(st.nitroT, c.fuel + st.nitroT * .2); bonus(d.pay + z * 5, 'Speed ring'); SND.ring(); g.flame = .5; W.fx.puff(p.x, p.y, p.z, '#59f0ff', 14, 1.4, 14); p.m.visible = false; continue; }
       if (d.bounce) {
-        const up = d.air ? 16 : 12; c.vy = Math.max(Math.abs(c.vy) * .95, up + 16 + st.H * .08); if (d.air) c.vx = Math.max(c.vx, 10); if (mode === 'ground') { mode = 'air'; g.landed = false; }
+        if (d.air && spent()) { p.m.visible = false; continue; } const up = d.air ? 16 : 12; c.vy = Math.max(Math.abs(c.vy) * .95, up + 16 + st.H * .08); if (d.air) c.vx = Math.max(c.vx, 10); if (mode === 'ground') { mode = 'air'; g.landed = false; }
         if (c.crashed && !g.hitGiant) { c.crashed = false; c.w = 0; } // a trampoline gives you another go
         g.flip = g.roll = 0; SND.boing(); bump(.4); bonus(d.pay + z * 4, d.air ? 'Balloon bounce' : 'Trampoline'); if (d.air) { W.fx.burst(p.x, p.y, p.z, ['#ff4d7d', '#ffffff'], 30, 5); p.m.visible = false; } continue;
       }
@@ -342,28 +381,35 @@
     }
   }
   function grabCoins() {
-    const R = st.magnet, cy = c.y + 1.2; for (const k of W.coins) { if (k.got || Math.abs(k.x - c.x) > R + 4) continue; const d = Math.hypot(k.x - c.x, k.y - cy, k.z - c.z); if (d < R + 1) { k.got = true; const v = C.pay.coin(zi()) * (g.dbl > 0 ? 2 : 1) * (g.card === 'coin' ? 2 : g.card === 'glass' ? .5 : 1); g.coins += v; g.coinN++; stat('coins'); addMo(.025); SND.coin(); W.fx.puff(k.x, k.y, k.z, '#ffe25a', 3, .5, 5); } }
+    const R = st.magnet, cy = c.y + 1.2; for (const k of W.coins) { if (k.got || Math.abs(k.x - c.x) > R + 4) continue; const d = Math.hypot(k.x - c.x, Math.max(0, Math.abs(k.y - cy) - Math.abs(c.vy) / 240), k.z - c.z); if (d < R + 1) { k.got = true; const v = C.pay.coin(zi()) * (g.dbl > 0 ? 2 : 1) * (g.card === 'coin' ? 2 : g.card === 'glass' ? .5 : 1); g.coins += v; g.coinN++; stat('coins'); addMo(.025); SND.coin(); W.fx.puff(k.x, k.y, k.z, '#ffe25a', 3, .5, 5); } }
   }
   // ---------- sky visitors: fly high enough and somebody drops by
-  const GUESTS = [
-    // each visitor lives in its own band of sky, so the higher you get the stranger it gets
-    { k: 'hero', min: 400, max: 1500, say: 'Captain Zoom gives you a push!' }, { k: 'pig', min: 1500, max: 3000, say: 'Pigs can fly!' }, { k: 'dragon', min: 3000, max: 6000, say: 'Dragon toll paid' }, { k: 'ufo', min: 6000, max: 12000, say: 'Beam me up!' }, { k: 'astro', min: 12000, max: 1e9, say: 'Lost astronaut high five!' },
-  ];
-  const HELLO = { hero: 'Captain Zoom is here!', ufo: 'Is that a UFO?' }, ease = t => t * t * (3 - 2 * t); let guest = null; const cast = {};
-  function callGuest(d) { const v = cast[d.k] || (cast[d.k] = MODELS.visitor(d.k)); W.scene.add(v.root); const T = 2.3; guest = { d, v, t: 0, hit: false, side: Math.random() < .5 ? -1 : 1, x: c.x + c.vx * T, y: Math.max(26, c.y + c.vy * T - .5 * C.G * T * T), z: rr(-5, 5) }; g.met[d.k] = true; if (HELLO[d.k]) { pop(HELLO[d.k], true); SND.power(); } }
-  function dropGuest() { if (guest) { W.scene.remove(guest.v.root); guest = null; } }
+  // Who lives where is listed in heights.js. Everyone moves relative to the car, so it works at any speed.
+  const GUESTS = HEIGHTS.GUESTS, ease = t => t * t * (3 - 2 * t), cast = HEIGHTS.cast; let guest = null;
+  function callGuest(d) {
+    const v = cast[d.k] || (cast[d.k] = HEIGHTS.being(d.k)); W.scene.add(v.root); v.root.visible = true; v.root.scale.setScalar(d.size || 1); v.root.rotation.set(0, 0, 0);
+    guest = { d, v, t: 0, hit: false, side: Math.random() < .5 ? -1 : 1, z: rr(-8, 8), far: 0 }; g.met[d.k] = true; if (d.hello) pop(d.hello, true); if (d.snd) SND.creature(d.snd); else if (d.hello) SND.power();
+  }
+  function dropGuest() { if (guest) { guest.v.root.visible = false; W.scene.remove(guest.v.root); guest = null; } g.grab = 0; }
   function guests(dt) {
-    if (!guest) { g.guestT -= dt; if (g.guestT < 0 && mode === 'air' && !c.crashed && c.vx > 25) { const l = GUESTS.filter(d => c.y > d.min && c.y < d.max); if (!l.length) { g.guestT = .5; return; } const fresh = l.filter(d => !g.met[d.k]); g.guestT = rr(3.5, 7); callGuest(any(fresh.length ? fresh : l)); } return; }
-    const q = guest, r = q.v.root, t = q.t += dt, i = GUESTS.indexOf(q.d);
-    if (q.d.k === 'hero') { // catches up from behind, flies alongside, shoves you forward, then zooms off
+    if (!guest) { g.guestT -= dt; if (g.guestT < 0 && mode === 'air' && !c.crashed && c.vx > 25 && !(g.blast && g.blast.warp) && !(g.boomT > 0) && !g.hole) { const l = GUESTS.filter(d => c.y > d.min && c.y < d.max && !(g.blast && (d.how === 'hero' || d.how === 'ufo'))); if (!l.length) { g.guestT = .5; return; } const fresh = l.filter(d => !g.met[d.k]); g.guestT = c.y > 10000 ? rr(1.2, 3) : rr(3, 6); callGuest(any(fresh.length ? fresh : l)); } return; }
+    const q = guest, r = q.v.root, t = q.t += dt, i = GUESTS.indexOf(q.d), how = q.d.how;
+    if (how === 'hero') { // catches up from behind, flies alongside, shoves you forward, then zooms off
       const a = ease(clamp(t / 1.3, 0, 1)), o = ease(clamp((t - 4.2) / 1.2, 0, 1)); r.position.set(c.x - 50 + a * 62 + o * 190, c.y + 4.5 + Math.sin(t * 2) * 1.2 + o * 70, c.z * .7 + (16 - a * 8)); r.rotation.y = .5 * a * (1 - o); if (o > 0 && Math.random() < dt * 50) W.fx.puff(r.position.x - 7, r.position.y, r.position.z, '#ffd21f', 1, .8, 2);
       if (!q.hit && t > 2) { q.hit = true; c.vx = Math.max(c.vx, Math.min(c.vx * 1.14, st.topV)); c.vy = Math.max(c.vy, 0) + 14; meet(q, i); g.flame = .9; SND.blast(); } if (t > 5.6) dropGuest();
-    } else if (q.d.k === 'ufo') { // hovers above and lifts you with its beam
+    } else if (how === 'ufo') { // hovers above and lifts you with its beam
       const a = ease(clamp(t / 1, 0, 1)), o = ease(clamp((t - 4) / 1, 0, 1)); r.position.set(c.x + 5 + (1 - a) * 90 + o * 60, c.y + 13 + (1 - a) * 60 + o * 160, c.z * .6 + Math.sin(t * 1.3) * 2); if (t > 1 && t < 4 && !c.crashed && !g.slam) { c.vy += 30 * dt; if (!q.hit) { q.hit = true; meet(q, i); } } if (t > 5.2) dropGuest();
+    } else if (how === 'chase') { // comes from behind and grabs on: barrel roll to throw it off
+      const a = ease(clamp(t / 1.5, 0, 1)); q.far += ((q.hit || q.bit ? 1 : 0) - q.far) * Math.min(1, 3 * dt); r.position.set(c.x + 60 - a * 45 + q.far * 120, c.y + 26 - a * 21 + Math.sin(t * 3) * 1.5 + q.far * 60, c.z + (1 - a) * 46 * q.side + 8 * q.side * a + q.far * 80 * q.side); r.rotation.y = -q.side * .5 * a;
+      if (t > 1.5 && !q.hit && !q.bit) { g.grab = 1; bump(.35); if (Math.abs(c.wr) > 2.5 || g.meteor > 0) { q.hit = true; g.grab = 0; if (!g.blast && !g.slam) c.vy = Math.max(c.vy, -400) + 70; meet(q, i); SND.whack(); vib(50); W.fx.confetti(r.position.x, r.position.y, r.position.z, c.vx); } else if (t > 5.2) { q.bit = true; g.grab = 0; g.mo *= .5; g.moL = Math.floor(g.mo); c.fuel *= .5; if (!g.blast) c.vy -= 60; pop('It ate half your nitro!', true); SND.bonk(); bump(1.4); vib([40, 30, 80]); } }
+      if (q.far > .97) dropGuest();
+    } else if (how === 'stare') { // far too big to touch: it slides past, and it is looking at you
+      const s = q.d.size || 1, D = q.d.far * s * (2.1 - .75 * ease(clamp(t / 5, 0, 1))); r.position.set(c.x + D, c.y + D * .2, c.z * .7 - D * .37 + D * .1 * q.side); // the camera looks a little to the left of the road r.rotation.y = -Math.atan2(r.position.z - c.z - 8, D + 20); const e = Math.min(1, t * 1.4, (7 - t) * 1.6); r.scale.setScalar(Math.max(.01, s * e));
+      if (!q.hit && t > 3.6) { q.hit = true; meet(q, i); bump(.8); } if (t > 7) dropGuest();
     } else { // crosses your path: touch it for a reward
-      q.x += dt * (q.d.k === 'dragon' ? c.vx * .35 : 4); r.position.set(q.x, q.y + Math.sin(t * 2) * 2, q.z + Math.sin(t * .9) * 4 * q.side);
-      if (!q.hit && Math.abs(r.position.x - c.x) < 9 && Math.hypot(r.position.y - c.y, r.position.z - c.z) < 11) { q.hit = true; c.vy = Math.max(Math.abs(c.vy) * .6, 24 + st.H * .05); c.fuel = Math.min(st.nitroT, c.fuel + st.nitroT * .3); meet(q, i); W.fx.confetti(r.position.x, r.position.y, r.position.z, c.vx); SND.boing(); }
-      if (r.position.x < c.x - 70 || t > 11) dropGuest();
+      const x = 185 - t * 52; r.position.set(c.x + x, c.y + 1.5 + Math.sin(t * 2) * 2, clamp(q.z + Math.sin(t * .9) * 4 * q.side, -13, 13));
+      if (!q.hit && Math.abs(x) < 9 && Math.abs(r.position.z - c.z) < 10) { q.hit = true; if (!g.blast && !g.slam && !spent()) c.vy = c.vy < -400 ? c.vy * .45 : Math.max(Math.abs(c.vy) * .6, 24 + st.H * .05 + Math.min(120, c.y * .004)); c.fuel = Math.min(st.nitroT, c.fuel + st.nitroT * .3); meet(q, i); W.fx.confetti(r.position.x, r.position.y, r.position.z, c.vx); SND.boing(); }
+      if (x < -60) dropGuest();
     }
   }
   function meet(q, i) { stat('meet'); bonus(40 + i * 30 + zi() * 12, q.d.say, true); SND.power(); }
@@ -397,27 +443,27 @@
       if (g.auto) { const a = g.auto, s = a.s; if (a.k === 'f') { k.up = s > 0; k.dn = s < 0; a.r += Math.abs(c.w) * dt; } else { k.e = s > 0; k.q = s < 0; a.r += Math.abs(c.wr) * dt; } if (a.r > 6.1) { if (--a.n > 0) a.r -= 6.2832; else g.auto = null; } if (c.crashed || g.slam) g.auto = null; }
       if (g.lipT > 0) { g.lipT -= dt; if (g.lipT <= 0 && !g.judged) { g.judged = true; pop('Missed the boost'); SND.miss(); } }
       g.air += dt; g.maxY = Math.max(g.maxY, c.y); const flip = g.slam ? 0 : (k.dn ? 1 : 0) - (k.up ? 1 : 0); g.nit = (k.x || k.n) && c.fuel > 0 && !c.crashed;
-      const p0 = c.pitch; if (g.slam) { c.vy = Math.max(-3000, Math.min(c.vy, -150) - 320 * dt); c.pitch += (Math.round(c.pitch / 6.2832) * 6.2832 - c.pitch) * Math.min(1, 12 * dt); c.w = 0; c.x += c.vx * dt; c.y += c.vy * dt; g.flame = .1; } else C.stepAir(c, st, flip, g.nit, dt);
+      const p0 = c.pitch; if (g.slam) { c.vy = Math.max(-3000, Math.min(c.vy, -150) - 320 * dt); c.pitch += (Math.round(c.pitch / 6.2832) * 6.2832 - c.pitch) * Math.min(1, 12 * dt); c.w = 0; c.x += c.vx * dt; c.y += c.vy * dt; g.flame = .1; } else C.stepAir(c, st, flip, g.nit, dt); if (g.blast) rising(dt);
       const rl = (k.e ? 1 : 0) - (k.q ? 1 : 0); if (!c.crashed) { if (rl) { c.wr += (rl * st.spin * 1.5 - c.wr) * Math.min(1, 10 * dt); c.roll += c.wr * dt; g.roll += c.wr * dt; } else { const t = Math.round(c.roll / 6.2832) * 6.2832; c.wr = 0; const dr = (t - c.roll) * Math.min(1, 7 * dt); c.roll += dr; g.roll += dr; } } else c.roll += 3 * dt;
       if (!c.crashed) {
-        g.flip += c.pitch - p0; const z = zi(), fill = () => { c.fuel = Math.min(st.nitroT, c.fuel + st.nitroT * .1); };
+        g.flip += c.pitch - p0; const z = zi(), fill = () => { if (!spent()) c.fuel = Math.min(st.nitroT, c.fuel + st.nitroT * .1); };
         if (Math.abs(g.flip) > 5.9) { const b = g.flip > 0; g.flip -= Math.sign(g.flip) * 6.2832; g.combo = (g.combo || 0) + 1; stat('flips'); bonus(12 + z * 5, b ? 'Backflip' : 'Front flip'); SND.trick(g.combo); fill(); }
         if (Math.abs(g.roll) > 5.9) { g.roll -= Math.sign(g.roll) * 6.2832; g.combo = (g.combo || 0) + 1; stat('rolls'); bonus(9 + z * 4, 'Barrel roll'); SND.trick(g.combo); fill(); }
       }
       g.top = Math.max(g.top || 0, c.y); if (c.climb && c.vy <= 0) c.climb = false;
-      if (c.vy < 0 && !g.slam && !c.crashed && !g.push) { g.fallT = (g.fallT || 0) + dt; c.vy -= C.G * (1.5 + Math.min(8, g.fallT * .9)) * dt; } else g.fallT = 0; // the longer the drop, the harder it pulls
+      if (c.vy < 0 && !g.slam && !c.crashed && !g.push && !g.blast) { g.fallT = (g.fallT || 0) + dt; c.vy -= C.G * (1.5 + Math.min(8, g.fallT * .9) * (1 + Math.min(1.5, c.y / 40000))) * dt; } else g.fallT = 0; // the longer the drop, the harder it pulls
       const sp = c.y <= 1.6 && c.vy < 0 && springHere(); if (sp) spring(sp);
-      else if (c.y <= 0 && g.slam) shock(); else if (c.y <= 0 && g.meteor > 0) crater();
+      else if (g.blast) { if (c.y < .2) c.y = .2; } else if (c.y <= 0 && g.slam) shock(); else if (c.y <= 0 && g.meteor > 0) crater();
       else if (c.y <= 0) { if (Math.abs(C.wrap(c.roll)) > .9 && !c.crashed) c.pitch = Math.PI; if (g.life && !c.crashed && Math.abs(C.wrap(c.pitch)) > 1) { g.life--; c.pitch = c.roll = 0; pop('Saved!', true); SND.power(); } g.auto = null; const hit = -c.vy, hard = C.touchGround(c), M = g.mo / 10; regrip(); if (hard === 'clean') { c.vx *= 1 + .05 * M; if (hit > 9) c.vy = hit * (.2 + .4 * M); } if (hard !== 'crash' && !c.crashed && rebound(hit)) return; landed(hard); if (c.vy < 2.5) { c.vy = 0; mode = 'ground'; } g.combo = 0; if (!c.crashed) c.roll = 0; }
-    } else { C.stepGround(c, dt); c.y = 0; g.nit = (k.x || k.n) && c.fuel > 0 && !c.crashed; if (g.nit) { c.fuel -= dt; c.vx += (st.nitroA * 1.3 + 12 + c.vx * .3) * dt; } if (Math.abs(c.vx) > 8 && Math.random() < dt * 40) W.fx.puff(c.x - 2, .4, c.z, c.crashed ? '#8b8f9c' : '#ddd6c8', 1, 1.1, 4); }
-    giants(dt); hitProps(); grabCoins(); pave(c.x + 1100); guests(dt); boosters(dt); attacks(dt); moonshot(dt); if (mode === 'air' && !c.crashed && g.t - g.seedT > 1.1 && c.y > 18 && c.vx > 20) { g.seedT = g.t; seed(); } if (c.y < 0) c.y = 0;
+    } else if (c.vy > 1 && !c.crashed) { mode = 'air'; g.landed = false; g.maxY = 0; c.y = .2; } else { c.vy = 0; C.stepGround(c, dt); c.y = 0; g.nit = (k.x || k.n) && c.fuel > 0 && !c.crashed; if (g.nit) { c.fuel -= dt; c.vx += (st.nitroA * 1.3 + 12 + c.vx * .3) * dt; } if (Math.abs(c.vx) > 8 && Math.random() < dt * 40) W.fx.puff(c.x - 2, .4, c.z, c.crashed ? '#8b8f9c' : '#ddd6c8', 1, 1.1, 4); }
+    giants(dt); hitProps(); grabCoins(); pave(c.x + 1100); guests(dt); boosters(dt); attacks(dt); moonshot(dt); holes(dt); bombing(dt); layers(dt); if (mode === 'air' && !c.crashed && g.t - g.seedT > 1.1 && c.y > 18 && c.vx > 20 && Math.abs(c.vy) < 900 && !g.blast) { g.seedT = g.t; seed(); } if (c.y < 0) c.y = 0;
     g.best = Math.max(g.best, c.x);
-    g.idle = Math.hypot(c.vx, c.vy) < 2.2 ? g.idle + dt : 0; if (g.idle > .6 || c.x < -30 || g.t > 900) endRun();
+    g.idle = Math.hypot(c.vx, c.vy) < 2.2 ? g.idle + dt : 0; if ((g.idle > .6 && !g.fuse && !(g.idle < 2.2 && BOMBS.some(b => stock(b.id)))) || c.x < -30 || g.t > 900) endRun();
   }
 
   // ---------- visuals
   function place(dt) {
-    if (guest) guest.v.tick(time);
+    if (guest) guest.v.tick(time, guest);
     if (briefT > 0 && mode === 'home' && (briefT -= dt) <= 0) $('brief').classList.add('off');
     if (dt) { g.size += ((g.big > 0 ? 2.7 : g.card === 'big' ? 1.8 : 1) * (g.tiny > 0 ? .45 : 1) - g.size) * Math.min(1, 7 * dt); } else g.size = g.card === 'big' ? 1.8 : 1; model.root.scale.setScalar(g.size || 1);
     fire.visible = g.meteor > 0; if (fire.visible) { fire.position.set(c.x, c.y + 1.6 * g.size, c.z); fire.rotation.z = Math.atan2(c.vy, c.vx); const f = Math.min(1, g.meteor * .8) * Math.max(1, g.size * .8); fire.children.forEach(m => m.scale.setScalar(m.userData.s * f * rr(.85, 1.15))); if (dt && Math.random() < dt * 60) W.fx.puff(c.x - 8, c.y + 1, c.z, any(['#ff6a13', '#ffd21f', '#ff3fa4']), 1, .6, 6); }
@@ -429,7 +475,7 @@
     model.beams.visible = W.cur.n > .25 || W.cur.storm > .35; if (model.under.visible) model.under.material.opacity = .55 + .2 * Math.sin(time * 3) + (g.nit ? .25 : 0);
     W.blob.position.set(c.x, .09, c.z); W.blob.visible = c.x > -2; const b = 2.6 + c.y * .02; W.blob.scale.set(b * 1.3, b, 1); W.blob.material.opacity = .34 * Math.max(.25, 1 - c.y / 260);
     for (const p of props) { if (p.fly) { const f = p.fly, m = p.m; f.t -= dt; f.y -= 26 * dt; m.position.x += f.x * dt; m.position.y += f.y * dt; m.position.z += f.z * dt; m.rotation.x += f.r * dt; m.rotation.z += f.q * dt; if (m.position.y < 0) { m.position.y = 0; f.y = Math.abs(f.y) * .45; f.x *= .6; f.z *= .6; f.r *= .6; f.q *= .6; } m.visible = f.t > 0; if (f.t <= 0) p.fly = null; continue; }
-      const on = !p.dead && !p.gone && p.x - c.x < (p.d.mega ? 2200 : 620) && p.x - c.x > -90; p.m.visible = on; if (on && p.d.air) { p.m.position.y = p.y + Math.sin(time * 1.5 + p.x) * .5; if (p.d.pick || p.d.gift) p.m.rotation.y = time * 2.4; if (p.d.mega) { p.m.position.y = p.y; p.m.rotation.x = time * 1.6; } } if (p.d.flat) { p.squash = Math.max(0, (p.squash || 0) - dt * 1.6); p.m.scale.y = 2.6 * (1 - Math.sin(p.squash * 14) * .45 * p.squash); } }
+      const on = !p.dead && !p.gone && p.x - c.x < (p.d.mega || p.d.hole ? 2200 : 620) && p.x - c.x > -90; p.m.visible = on; if (on && p.d.air) { p.m.position.y = p.y + Math.sin(time * 1.5 + p.x) * .5; if (p.d.pick || p.d.gift) p.m.rotation.y = time * 2.4; if (p.d.mega || p.d.hole) { p.m.position.y = p.y; p.m.rotation.x = time * (p.d.hole ? .5 : 1.6); } } if (p.d.flat) { p.squash = Math.max(0, (p.squash || 0) - dt * 1.6); p.m.scale.y = 2.6 * (1 - Math.sin(p.squash * 14) * .45 * p.squash); } }
   }
   function camera(dt) {
     const tall = innerWidth < innerHeight ? 1.35 : 1; let k = 1 - Math.exp(-7 * dt), F = 60;
@@ -441,6 +487,7 @@
       g.kick = Math.max(0, (g.kick || 0) - dt * 4); g.pull = (g.pull || 0) + ((on ? G * 5.5 - (g.shift > 0 ? 2.5 : 0) : 0) - (g.pull || 0)) * (1 - Math.exp(-4 * dt));
       const D = (((on ? 11.5 : 15) + Math.max(0, g.size - 1) * 9) + Math.min(12, v * .03) + g.pull) * tall; if (on && !calm) shake = Math.max(shake, Math.min(.42, v * .0016 + G * .1)); g.side = (g.side || 0) + (air * 8.5 - (g.side || 0)) * (1 - Math.exp(-1.6 * dt));
       eye.set(c.x - dir.x * D, c.y - dir.y * D + (on ? 5.4 - G * 1.5 : 6.2), c.z * .75 + g.side); look.set(c.x + dir.x * 13, c.y + dir.y * 13 + 1.5, c.z * .8 - g.side * .25); F = 58 + Math.min(30, v * .13) + (g.nit ? 8 : 0) + G * 9 + g.kick * 5 + (g.push && !calm ? 9 : 0); k = 1 - Math.exp(-(11 + v * .12) * dt);
+      if (g.tun > 0) F += 14 * g.tun; if (g.boomT > 0 && !calm) { const s = Math.min(1, g.boomT * 2.2, (1.9 - g.boomT) * 5); eye.lerp(v2.set(c.x - 20 * tall, c.y + 5, c.z + 9 * tall), s); look.lerp(v1.set(c.x + 30, c.y + 7, c.z - 9), s); }
       if (mode === 'done') { const a = time * .35; eye.set(c.x - 16 * Math.cos(a), c.y + 8, c.z + 16 * Math.sin(a)); look.set(c.x, c.y + 2, c.z); k = 1 - Math.exp(-2 * dt); F = 58; }
     }
     if (mode !== 'home' && c.x > 0) for (const q of W.giants) if (!q.fall && Math.abs(eye.x - q.def.x) < q.def.h * .75) for (let i = 0; i < 5; i++) { // keep the camera out of giants
@@ -479,7 +526,7 @@
     if (!g.hi) { g.hi = true; if (G) chip('goal', 'top', G.name, 3.2, { small: `${fmt(G.x)} m away`, face: faces[save.cleared] }); else chip('goal', 'top', 'Endless road', 3, { small: `Best ${fmt(save.best)} m` }); g.nextD = 100; g.left = G ? [.5, .2] : []; g.gsh = 1; g.fuel0 = c.fuel; g.mo0 = 0; g.coins0 = 0; g.nitOn = g.moOn = 0; }
     // distance and how far is left
     if (air && c.x >= g.nextD) { const s = c.x < 1000 ? 100 : c.x < 5000 ? 500 : 1000, d = Math.floor(c.x / s) * s; g.nextD = d + s; if (!(chips.goal && chips.goal.on)) chip('dist', 'top', fmt(d) + ' m', 1.3); }
-    if (air && G && g.left.length && G.x - c.x < G.x * g.left[0]) { g.left.shift(); if (G.x > 500) { if (chips.dist) chips.dist.until = 0; chip('goal', 'top', `${fmt(Math.max(100, Math.round((G.x - c.x) / 100) * 100))} m to go`, 2, { small: G.name, face: faces[save.cleared] }); } }
+    if (air && G && g.left.length && G.x > c.x && G.x - c.x < G.x * g.left[0]) { g.left.shift(); if (G.x > 500) { if (chips.dist) chips.dist.until = 0; chip('goal', 'top', `${fmt(Math.max(100, Math.round((G.x - c.x) / 100) * 100))} m to go`, 2, { small: G.name, face: faces[save.cleared] }); } }
     // speed on every gear, at the lip and at each new 250 km/h
     if (mode === 'ramp' && g.gear > g.gsh) { g.gsh = g.gear; chip('spd', 'car', `${kmh} km/h`, .9); } if (air && !g.spL) { g.spL = Math.floor(kmh / 250); chip('spd', 'car', `${kmh} km/h`, 1.4); } else if (air && Math.floor(kmh / 250) > g.spL) { g.spL = Math.floor(kmh / 250); chip('spd', 'car', `${g.spL * 250} km/h`, 1.2); }
     // height at the top of every big arc
@@ -491,6 +538,7 @@
     // timed powers: shown when they start and again as they run out
     for (const [k, t] of [['dbl', 'Double coins'], ['big', 'Giant car'], ['tiny', 'Pocket-size']]) { const q = g[k]; if (q > (g['m' + k] || 0)) g['m' + k] = q; if (q > 0 && (q < 3 || q > g['m' + k] - 1.4)) chip(k, 'left', `${t} ${Math.ceil(q)}`, .25); if (q <= 0) g['m' + k] = 0; }
     const low = mode === 'air' && !c.crashed && !g.slam && c.vy < 0 && c.y < 150 && c.y > 8; if (low && g.slams && !(g.meteor > 0)) chip('slam', 'left', `${touch ? 'Flick down' : 'F'} to slam${g.slams > 1 ? ` (${g.slams})` : ''}`, .25);
+    if (g.hole && !g.hole.dead && mode === 'air') { const dz = g.hole.z - c.z; chip('boost', 'car', Math.abs(dz) < 7 ? 'Straight in!' : dz < 0 ? '\u2190 Warp hole' : 'Warp hole \u2192', .2); } if (g.grab) chip('grab', 'left', touch ? 'Flick sideways to shake it off!' : 'Q or E to shake it off!', .2);
     if (g.mark && !g.mark.dead && mode === 'air') { const dz = g.mark.z - c.z; chip('boost', 'car', Math.abs(dz) < 5 ? 'Booster ahead!' : dz < 0 ? '\u2190 Booster' : 'Booster \u2192', .2); }
     // launch: a ring closes on the car, tap when it meets the white one
     if (!g.judged) { const t = mode === 'ramp' ? (ramp.L - c.s) / Math.max(5, c.v) : g.lipT - .1, on = t < 1.1 && c.v > 12; $('tgt').classList.toggle('on', on); $('shr').classList.toggle('on', on); if (on) { const a = Math.abs(t); $('shr').setAttribute('r', clamp(62 + t * 92, 46, 170)); $('shr').style.stroke = a < .13 ? '#ffd21f' : a < .26 ? '#ff6a13' : '#31c6ff'; $('tgt').classList.toggle('gold', a < .08); if (!g.tapped) chip('tap', 'low', touch ? 'Tap when the rings meet' : 'Space when the rings meet', .2); } }
@@ -500,8 +548,9 @@
     else if (n && mode === 'air' && !c.crashed) { if (touch) L = c.vy > 2 && c.fuel > 0 && !(g.seen.hold > 2.6) ? ['hold', 'hold', 'Hold for nitro'] : !(g.seen.up > 2.6) && c.y > 35 ? ['up', 'up', 'Flick up to flip'] : !(g.seen.side > 2.6) && c.y > 35 ? ['side', 'side', 'Flick sideways to roll'] : low && g.slams ? ['down', 'down', 'Flick down to slam'] : null; else chip('low', 'low', c.vy > 2 ? 'Hold Space for nitro' : c.y < 45 ? 'Tap S to level out' : 'Hold S to flip, Q or E to roll', .2); }
     if (L) { if (!coach(...L)) coach(); } else coach();
     // the action buttons light up only when they would do something
-    { const inAir = mode === 'air' && !c.crashed, can = { aRocket: inAir && g.rockets > 0 && !(g.meteor > 0), aSlam: inAir && g.slams > 0 && !g.slam && c.y >= 5, aNitro: (mode === 'air' || mode === 'ground') && !c.crashed && c.fuel > 0 }; for (const k in can) if (last[k] !== can[k]) { last[k] = can[k]; $(k).classList.toggle('off', !can[k]); }
+    { const inAir = mode === 'air' && !c.crashed, can = { aRocket: inAir && g.rockets > 0 && !(g.meteor > 0) && !g.blast, aSlam: inAir && g.slams > 0 && !g.slam && c.y >= 5, aNitro: (mode === 'air' || mode === 'ground') && !c.crashed && c.fuel > 0 }; for (const k in can) if (last[k] !== can[k]) { last[k] = can[k]; $(k).classList.toggle('off', !can[k]); }
       put('nRocket', g.rockets > 0 ? String(g.rockets) : ''); put('nSlam', g.slams > 0 ? String(g.slams) : ''); const f = Math.round(clamp(c.fuel / st.nitroT, 0, 1) * 100) + '%'; if (last.fN !== f) { last.fN = f; $('fNitro').style.setProperty('--f', f); } }
+    { const on = BOMBS.some(b => canBomb(b.id)); if (last.bombs !== on) { last.bombs = on; $('bombs').classList.toggle('off', !on); } }
     chipsTick(dt);
   }
 
@@ -517,8 +566,20 @@
   const coinsUI = () => { last.coins = null; put('coins', sandbox ? 'Free' : fmt(save.coins)); };
   $('ups').innerHTML = C.UPGRADES.map(u => `<button class="up" id="u-${u.id}"><svg viewBox="0 0 32 32" aria-hidden="true">${IC[u.id]}</svg><span><span>${u.name}</span><u></u></span></button>`).join('');
   // sheets drop in, then leave by themselves
-  let briefT = 0; const sheet = (id, on) => { for (const k of ['brief', 'style']) $(k).classList.toggle('off', k !== id || !on); if (id === 'brief') briefT = on ? 7 : 0; };
+  let briefT = 0; const sheet = (id, on) => { for (const k of ['brief', 'style', 'shop']) $(k).classList.toggle('off', k !== id || !on); if (id === 'brief') briefT = on ? 7 : 0; };
+  // ---------- bomb shop, and the row of owned bombs during a run
+  const BOMB_IC = b => b.id === 'big' ? `<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="14" cy="19" r="10" fill="${b.c}"/><path d="M20 8l4 4-3 3-4-4z" fill="#5b617d"/><path d="M23 9c1-4 4-4 6-6" stroke="#ffb01f" stroke-width="2.500" fill="none" stroke-linecap="round"/><circle cx="10.500" cy="15.500" r="2.500" fill="#fff" opacity=".7"/></svg>` : `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 2h12l-2 6h-8z" fill="${b.c2}"/><path d="M12 6h8c4 4 5 9 3 15-1.500 4-4 7-7 9-3-2-5.500-5-7-9-2-6-1-11 3-15z" fill="${b.c}"/>${b.id === 'nuke' ? '<path d="M16 16.500 12.800 11h6.400zm0 0-3.200 5.500L9.600 16.500zm0 0h6.400L19.200 22z" fill="#1b1f3a"/>' : `<path d="M8.300 14h15.400v4H8.300z" fill="${b.c2}"/>`}</svg>`;
+  const upText = n => '+' + fmt(n) + ' m';
+  function shop() {
+    $('bombN').textContent = BOMBS.reduce((a, b) => a + stock(b.id), 0) || '';
+    $('blist').replaceChildren(...BOMBS.map(b => { const lock = b.need > save.cleared, el = document.createElement('button'); el.className = 'bm' + (lock || save.coins < b.price ? ' no' : ''); el.innerHTML = `${BOMB_IC(b)}<span><b>${b.name}</b><small>${lock ? `Beat ${C.GIANTS[b.need - 1].name}` : `Throws you ${fmt(b.up)} m up`}</small></span><u>${lock ? 'Locked' : fmt(b.price)}</u>${stock(b.id) ? `<i>${stock(b.id)}</i>` : ''}`; el.setAttribute('aria-label', `${b.name}, ${lock ? 'locked' : fmt(b.price) + ' coins'}, you have ${stock(b.id)}`);
+      el.onclick = () => { SND.init(); if (real) return pop('Not during a test drive'); if (lock) { pop(`Beat ${C.GIANTS[b.need - 1].name} first`); return SND.no(); } if (save.coins < b.price) { pop(`${fmt(b.price - save.coins)} more coins needed`); return SND.no(); } save.coins -= b.price; save.bombs[b.id] = stock(b.id) + 1; store(); SND.buy(); home(); }; return el; }));
+  }
+  function bombBar() {
+    $('bombs').replaceChildren(...BOMBS.filter(b => stock(b.id)).map(b => { const el = document.createElement('button'); el.innerHTML = BOMB_IC(b) + `<i>${stock(b.id)}</i>`; el.setAttribute('aria-label', 'Drop ' + b.name); el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); SND.init(); dropBomb(b.id); }); return el; }));
+  }
   function home() {
+    shop();
     levelMap(); $('face').src = faces[Math.min(9, save.cleared)] || '';
     coinsUI(); const n = C.GIANTS[save.cleared]; $('mission').textContent = n ? `Level ${save.cleared + 1} of ${C.GIANTS.length}: get over ${n.name}. ${n.h} m tall, ${fmt(n.x)} m out.${save.best ? ` Best so far ${fmt(save.best)} m.` : ''}` : `Every giant cleared. Best distance ${fmt(save.best)} m${save.high ? `, highest ${fmt(save.high)} m` : ''}.`;
     for (const u of C.UPGRADES) { const l = save.up[u.id], b = $('u-' + u.id), max = l >= C.MAX, p = C.cost(u, l); b.querySelector('u').textContent = max ? 'Max' : sandbox ? 'Free' : fmt(p); b.classList.toggle('no', !sandbox && !max && p > save.coins); b.disabled = max; b.style.setProperty('--w', l / C.MAX * 100 + '%'); b.setAttribute('aria-label', `${u.name}, level ${l} of ${C.MAX}, ${max ? 'maxed' : fmt(p) + ' coins'}`); }
@@ -545,7 +606,7 @@
   function choose(id) { GESTURES.tilt.start(); SND.init(); SND.gift(); $('cards').hidden = true; if (touch && !document.fullscreenElement && !/GiantLeapApp/.test(navigator.userAgent) && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); drive(id); }
   $('nocard').onclick = () => choose(null); $('cback').onclick = () => { $('cards').hidden = true; toHome(); };
   function toHome() { deal = null; const tried = real && !sandbox ? save.car : null; endTrial(); mode = 'home'; view = save.car; setup(); if (tried) { view = tried; showCar(view); place(0); } $('run').hidden = true; document.body.classList.remove('playing'); chipsClear(); $('home').hidden = false; snap = true; home(); }
-  function drive(card) { deal = typeof card === 'string' ? card : null; SND.init(); if (owns(view)) { endTrial(); if (save.car !== view) { save.car = view; store(); } } else startTrial(view); setup(); mode = 'ramp'; $('home').hidden = $('result').hidden = true; $('run').hidden = false; chipsClear(); $('tgt').classList.remove('on'); $('shr').classList.remove('on'); last.coach = null; document.body.classList.add('playing'); GESTURES.tilt.centre(); goalUI(); if (document.activeElement) document.activeElement.blur(); snap = true; for (const k in keys) if (k !== 'U') keys[k] = false; SND.voice('ready'); }
+  function drive(card) { deal = typeof card === 'string' ? card : null; SND.init(); if (owns(view)) { endTrial(); if (save.car !== view) { save.car = view; store(); } } else startTrial(view); setup(); mode = 'ramp'; $('home').hidden = $('result').hidden = true; $('run').hidden = false; chipsClear(); $('tgt').classList.remove('on'); $('shr').classList.remove('on'); last.coach = null; bombBar(); sheet('', false); document.body.classList.add('playing'); GESTURES.tilt.centre(); goalUI(); if (document.activeElement) document.activeElement.blur(); snap = true; for (const k in keys) if (k !== 'U') keys[k] = false; SND.voice('ready'); }
   C.UPGRADES.forEach(u => $('u-' + u.id).onclick = () => { SND.init(); const p = sandbox ? 0 : C.cost(u, save.up[u.id]); if (save.up[u.id] >= C.MAX) return; if (save.coins < p) { pop(`${fmt(p - save.coins)} more coins needed for ${u.name}`); return SND.no(); } save.coins -= p; save.up[u.id]++; store(); SND.buy(); const id = view; setup(); showCar(id); W.fx.confetti(c.x + 2, c.y + 2, c.z, 0); home(); });
   const cyc = d => { const i = C.CARS.findIndex(x => x.id === view); view = C.CARS[(i + d + C.CARS.length) % C.CARS.length].id; SND.init(); SND.click(); showCar(view); place(0); home(); };
   $('prev').onclick = () => cyc(-1); $('next').onclick = () => cyc(1);
@@ -555,7 +616,7 @@
   const showMute = () => { $('mute').textContent = save.mute ? 'Sound: off' : 'Sound: on'; const t = GESTURES.tilt.ok; $('tiltBtn').hidden = !t; $('tkt').hidden = $('tks').hidden = !t; $('tiltBtn').textContent = save.tilt === false ? 'Tilt: off' : 'Tilt: on'; };
   $('mute').onclick = () => { save.mute = !save.mute; store(); SND.init(); SND.mute(save.mute); showMute(); $('mute').blur(); }; SND.mute(save.mute);
   $('tiltBtn').onclick = () => { save.tilt = save.tilt === false; store(); showMute(); GESTURES.tilt.centre(); };
-  $('faceBtn').onclick = () => { SND.init(); SND.click(); sheet('brief', $('brief').classList.contains('off')); }; $('styleBtn').onclick = () => { SND.init(); SND.click(); sheet('style', $('style').classList.contains('off')); };
+  $('faceBtn').onclick = () => { SND.init(); SND.click(); sheet('brief', $('brief').classList.contains('off')); }; $('bombBtn').onclick = () => { SND.init(); SND.click(); sheet('shop', $('shop').classList.contains('off')); }; $('styleBtn').onclick = () => { SND.init(); SND.click(); sheet('style', $('style').classList.contains('off')); };
   const pause = p => { paused = p; showMute(); if (!p) GESTURES.tilt.centre(); $('pause').hidden = !p; if (p) SND.engine(false, 0); armed = false; $('wipe').textContent = 'Erase progress'; }; let armed = false;
   $('pbtn').onclick = () => { pause(!paused); $('pbtn').blur(); }; $('resume').onclick = () => pause(false);
   $('wipe').onclick = () => { if (!armed) { armed = true; $('wipe').textContent = 'Tap again to erase'; return; } const m = save.mute; real = null; sandbox = false; save = C.newSave(); save.mute = m; store(); pause(false); $('result').hidden = $('reveal').hidden = true; toHome(); };
@@ -569,7 +630,7 @@
     const play = mode === 'ramp' || mode === 'air' || mode === 'ground';
     if (!$('cards').hidden) { const i = '123456789'.indexOf(e.key); if (i >= 0 && hand[i] && !e.repeat) choose(hand[i].id); return; }
     if (mode === 'reveal') { e.preventDefault(); if (!e.repeat) endReveal(); return; }
-    if (play) { if (touch) setTouch(false); if (e.code === 'KeyR') return endRun(); const k = MAP[e.code]; if (k) { e.preventDefault(); if (!e.repeat) down(k); } }
+    if (play) { if (touch) setTouch(false); if (e.code === 'KeyR') return endRun(); const bi = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code); if (bi >= 0 && !e.repeat) return dropBomb(BOMBS[bi].id); const k = MAP[e.code]; if (k) { e.preventDefault(); if (!e.repeat) down(k); } }
     else if (mode === 'home' && e.code === 'Enter' && !e.repeat && document.activeElement === document.body) play(); else if (mode === 'home' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) cyc(e.code === 'ArrowLeft' ? -1 : 1); else if (MAP[e.code] === 'U' && !e.repeat) keys.U = true;
   });
   addEventListener('keyup', e => { const k = MAP[e.code]; if (k) keys[k] = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; pad.clear(); });
@@ -599,8 +660,8 @@
     if (!paused) {
       W.idle = mode === 'home' || mode === 'reveal' || mode === 'wait' || mode === 'done'; time += dt; const play = mode === 'ramp' || mode === 'air' || mode === 'ground'; slow += ((play ? slowT : 1) - slow) * Math.min(1, 9 * dt); const sd = dt * (play ? slow : 1);
       if (play) { acc += sd; let n = 0; while (acc >= H && n++ < 30) { acc -= H; if (mode === 'ramp' || mode === 'air' || mode === 'ground') sim(H); } if (n >= 30) acc = 0; if (mode !== 'done') hud(dt); SND.engine(mode !== 'done' && !c.crashed, mode === 'ramp' ? c.v : Math.abs(c.vx), g.nit, mode === 'air', mode === 'ramp' ? g.gear : 0, g.shift > 0, c.turbo); }
-      SND.music(mode === 'ramp' ? .3 + c.turbo * .4 : mode === 'air' ? (g.meteor > 0 || g.mo >= g.moMax - .05 || g.chain >= 6 ? 1 : .72) : mode === 'ground' ? .5 : .1, W.zoneAt(mode === 'reveal' ? g.rev.q.x : c.x).i, play ? W.cur.storm : 0, slow < .6 || paused, !play, play ? clamp((c.y - 1200) / 1800, 0, 1) : 0);
-      place(sd); camera(sd || dt); { const sp = !play ? 0 : mode === 'ramp' ? c.v : Math.hypot(c.vx, c.vy), P = calm || c.crashed ? 0 : clamp((sp - 28) / 130, 0, 1) * (mode === 'ramp' ? .55 + .45 * c.turbo : .8) + (g.nit ? .25 : 0); W.streaks(sd, c, mode === 'ramp' ? Math.cos(c.pitch) * c.v : c.vx, mode === 'ramp' ? Math.sin(c.pitch) * c.v : c.vy, Math.min(1, P)); const o = P.toFixed(2); if (last.rush !== o) { last.rush = o; $('rush').style.opacity = o; } } const fx = mode === 'reveal' ? cam.position.x : c.x; W.mood(mode === 'reveal' ? g.rev.q.x - 10 : fx, snap || mode === 'reveal' ? 1 : Math.min(1, 2.4 * dt), mode === 'air' || mode === 'ground' ? c.y : 0); W.step(sd, mode === 'reveal' ? cam.position : model.root.position, time);
+      SND.music(mode === 'ramp' ? .3 + c.turbo * .4 : mode === 'air' ? (g.meteor > 0 || g.mo >= g.moMax - .05 || g.chain >= 6 ? 1 : .72) : mode === 'ground' ? .5 : .1, W.zoneAt(mode === 'reveal' ? g.rev.q.x : c.x).i, play ? W.cur.storm : 0, slow < .6 || paused, !play, play ? clamp((c.y - 1200) / 1800, 0, 1) : 0, play && c.y > 400 ? HEIGHTS.LAYERS[Math.max(0, HEIGHTS.at(c.y))].bed : null);
+      place(sd); camera(sd || dt); g.tun = (g.tun || 0) + ((play && g.blast && g.blast.warp && g.blast.t < g.blast.T * .62 ? 1 : 0) - (g.tun || 0)) * Math.min(1, 4 * dt); HEIGHTS.warpView(cam, time, g.tun * (calm ? .35 : .85), g.tunI || 0); { const a = play && g.layer >= 0 && HEIGHTS.LAYERS[g.layer].id === 'fallout' ? '1' : '0'; if (last.rad !== a) { last.rad = a; $('rad').style.opacity = a; } } { const sp = !play ? 0 : mode === 'ramp' ? c.v : Math.hypot(c.vx, c.vy), P = calm || c.crashed ? 0 : clamp((sp - 28) / 130, 0, 1) * (mode === 'ramp' ? .55 + .45 * c.turbo : .8) + (g.nit ? .25 : 0); W.streaks(sd, c, mode === 'ramp' ? Math.cos(c.pitch) * c.v : c.vx, mode === 'ramp' ? Math.sin(c.pitch) * c.v : c.vy, Math.min(1, P)); const o = P.toFixed(2); if (last.rush !== o) { last.rush = o; $('rush').style.opacity = o; } } const fx = mode === 'reveal' ? cam.position.x : c.x; W.mood(mode === 'reveal' ? g.rev.q.x - 10 : fx, snap || mode === 'reveal' ? 1 : Math.min(1, 2.4 * dt), mode === 'air' || mode === 'ground' ? c.y : 0); W.step(sd, mode === 'reveal' ? cam.position : model.root.position, time);
     }
     if (draw !== false) W.R.render(W.scene, cam);
   }
@@ -608,5 +669,5 @@
 
   const start = d => { GESTURES.tilt.start(); SND.load('audio/'); load(d && d.save); $('boot').hidden = true; toHome(); if (!save.runs && !save.cleared) reveal(0, toHome); W.warm(); requestAnimationFrame(loop); requestAnimationFrame(() => requestAnimationFrame(() => console.info('Giant Leap ready in ' + (performance.now() / 1000).toFixed(1) + ' s'))); };
   const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ save: real || save })); if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);
-  window.GAME = { rocket, sleep(on) { SND.sleep(on); if (on && (mode === 'ramp' || mode === 'air' || mode === 'ground')) pause(true); }, trick, K, ride: k => ride(lay(k, c.x, c.y, c.z)), addMo: n => addMo(n), get guest() { return guest; }, callGuest: k => callGuest(GUESTS.find(d => d.k === k)), dropGuest, pop, startSlam, showCar, frame, keys, down, openGift: i => openGift(null, i), meteor, play, choose, back() { if (!$('cards').hidden) { $('cards').hidden = true; toHome(); return true; } if (paused) { pause(false); return true; } if (mode === 'ramp' || mode === 'air' || mode === 'ground') { pause(true); return true; } if (mode === 'done') { $('result').hidden = true; toHome(); return true; } if (mode === 'reveal') { endReveal(); return true; } return false; }, drive: card => { view = save.car; drive(card); }, toHome, endRun, reveal, get c() { return c; }, get g() { return g; }, get mode() { return mode; }, get save() { return save; }, set save(s) { save = s; }, get ramp() { return ramp; }, W, props, setPaused: p => { paused = p; }, setup };
+  window.GAME = { rocket, dropBomb, blastOff, enterHole: i => enterHole(lay(HEIGHTS.HOLES[i].k, c.x, c.y, c.z)), home, sleep(on) { SND.sleep(on); if (on && (mode === 'ramp' || mode === 'air' || mode === 'ground')) pause(true); }, trick, K, ride: k => ride(lay(k, c.x, c.y, c.z)), addMo: n => addMo(n), get guest() { return guest; }, callGuest: k => { dropGuest(); callGuest(GUESTS.find(d => d.k === k)); }, dropGuest, pop, startSlam, showCar, frame, keys, down, openGift: i => openGift(null, i), meteor, play, choose, back() { if (!$('cards').hidden) { $('cards').hidden = true; toHome(); return true; } if (paused) { pause(false); return true; } if (mode === 'ramp' || mode === 'air' || mode === 'ground') { pause(true); return true; } if (mode === 'done') { $('result').hidden = true; toHome(); return true; } if (mode === 'reveal') { endReveal(); return true; } return false; }, drive: card => { view = save.car; drive(card); }, toHome, endRun, reveal, get c() { return c; }, get g() { return g; }, get mode() { return mode; }, get save() { return save; }, set save(s) { save = s; }, get ramp() { return ramp; }, W, props, setPaused: p => { paused = p; }, setup };
 }
