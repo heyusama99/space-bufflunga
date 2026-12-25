@@ -12,8 +12,10 @@
   #endif
   gl_FragColor.rgb = mix( gl_FragColor.rgb, fogC, fogFactor );
 #endif`;
-  S.opaque_fragment = `#if defined(STANDARD) && defined(USE_FOG)
-  { float rim = pow( 1. - saturate( dot( normal, normalize( vViewPosition ) ) ), 3. ); outgoingLight += rim * uRim * ( uSunC * .5 + .25 ) * ( diffuseColor.rgb + .12 ); }
+  // Sunlit sides turn warm, shaded sides turn cool blue, and edges catch a little light.
+  S.opaque_fragment = `#if ( defined(STANDARD) || defined(LAMBERT) ) && defined(USE_FOG)
+  { float lit = saturate( dot( reflectedLight.directDiffuse, vec3( 1. ) ) / ( dot( diffuseColor.rgb, vec3( 1. ) ) * .8 + .001 ) ); outgoingLight *= mix( vec3( .8, .9, 1.14 ), vec3( 1.07, 1.02, .94 ), lit );
+    float rim = pow( 1. - saturate( dot( normal, normalize( vViewPosition ) ) ), 3. ); outgoingLight += rim * uRim * ( uSunC * .5 + .25 ) * ( diffuseColor.rgb + .12 ); }
 #endif
 ` + S.opaque_fragment;
   S.colorspace_fragment += `

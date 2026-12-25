@@ -9,7 +9,7 @@
 <style>
 :root{color-scheme:light;--ink:#1b1f3a;--or:#ff6a13;--ord:#c44a00;--sky:#0f86d8;--sun:#ffd21f;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--f:"Lilita One",Impact,sans-serif}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0;overflow:hidden;background:#2f9bf0;color:var(--ink);font:500 16px/1.4 Figtree,system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#2c0f7a;color:var(--ink);font:500 16px/1.4 Figtree,system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 h1,h2{font-family:var(--f);font-weight:400;margin:0;line-height:1.02}
 button{font:800 16px/1.1 Figtree,system-ui,sans-serif;color:var(--ink);border:0;border-radius:14px;background:#fff;min-height:44px;padding:10px 16px;cursor:pointer;touch-action:manipulation}
@@ -17,8 +17,23 @@ button:focus-visible{outline:4px solid var(--sun);outline-offset:2px}button:disa
 [hidden]{display:none!important}svg{display:block}
 .coin{display:inline-block;width:.95em;height:.95em;border-radius:50%;background:#ffc61a;box-shadow:inset 0 0 0 .14em #e29200;vertical-align:-.12em;margin-right:.3em}
 .out{font-family:var(--f);color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}
-#boot{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#2f9bf0;color:#fff;z-index:9}#boot h1{font-size:52px}
-#bootb{height:14px;border-radius:9px;background:#1b6fb8;overflow:hidden}#bootb i{display:block;height:100%;width:0;background:var(--sun)}
+#boot{position:fixed;inset:0;z-index:9;overflow:hidden;color:#fff;background:linear-gradient(180deg,#0d0532 0%,#2c0f7a 26%,#7a22c9 50%,#ff4f96 74%,#ffa64a 92%,#ffd77a 100%);--u:min(1vw,.62vh)}
+#boot *{position:absolute}#boot img{will-change:transform;-webkit-user-drag:none}
+#bSt{inset:0 0 45%;background:radial-gradient(circle,#fff 1px,transparent 1.6px) 0 0/83px 97px,radial-gradient(circle,#cfe0ff 1px,transparent 1.5px) 31px 44px/127px 109px,radial-gradient(circle,#ffd9f4 1.4px,transparent 2px) 60px 15px/211px 173px;opacity:.75;-webkit-mask:linear-gradient(#000,transparent);mask:linear-gradient(#000,transparent)}
+#bGl{left:50%;top:56%;width:calc(var(--u)*170);height:calc(var(--u)*170);margin:calc(var(--u)*-85);background:radial-gradient(circle,rgba(255,226,150,.75),rgba(255,120,170,.32) 34%,transparent 66%);animation:bPulse 3s ease-in-out infinite}
+.bI{animation:bFloat 6s ease-in-out infinite}
+#bT{left:0;right:0;top:calc(var(--t) + 9%);text-align:center;animation:bIn .7s cubic-bezier(.2,1.5,.4,1) both}#bT h1{position:static;font-size:calc(var(--u)*27);line-height:.84;letter-spacing:.01em;transform:rotate(-5deg);color:#fff;-webkit-text-stroke:calc(var(--u)*3.6) #1c0a52;paint-order:stroke fill;filter:drop-shadow(0 calc(var(--u)*1.5) 0 #1c0a52) drop-shadow(0 calc(var(--u)*2) calc(var(--u)*4) rgba(20,4,70,.55))}#bT h1 span{position:static;display:block}#bT h1 span+span{color:#ffd21f;font-size:1.24em}
+#bC{left:50%;top:56%;width:0;height:0;animation:bFly 2.6s ease-in-out infinite}#bC>div{left:0;top:0;transform:rotate(-27deg)}
+#bC img{width:calc(var(--u)*74);left:calc(var(--u)*-34);top:calc(var(--u)*-18)}
+#bTr{right:calc(var(--u)*20);top:calc(var(--u)*-6);width:calc(var(--u)*130);height:calc(var(--u)*13);transform-origin:100% 50%;border-radius:0 40% 40% 0;background:linear-gradient(180deg,#ff3f6e 0 17%,#ff9a2e 0 34%,#ffe23d 0 51%,#4be08a 0 68%,#35b8ff 0 84%,#a56bff 0);-webkit-mask:linear-gradient(90deg,transparent,#000 85%);mask:linear-gradient(90deg,transparent,#000 85%);animation:bTrail .5s ease-in-out infinite alternate}
+.bL{left:0;top:0;width:3px;height:22vh;border-radius:3px;background:linear-gradient(rgba(255,255,255,.75),transparent);animation:bLine 1.1s linear infinite}
+.bK{border-radius:50%;background:#fff;filter:blur(calc(var(--u)*2.2))}
+#bB{left:50%;bottom:calc(var(--b) + 6%);width:min(74vw,380px);transform:translateX(-50%);text-align:center}#bB>*{position:static}#bootn{font:400 30px/1 var(--f);color:#fff;-webkit-text-stroke:5px #6b1a63;paint-order:stroke fill;font-variant-numeric:tabular-nums}
+#bootb{height:10px;margin-top:10px;border-radius:9px;background:rgba(70,10,80,.42);overflow:hidden}#bootb i{position:static;display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#fff,#ffe23d);transform:translateX(-100%);transition:transform .35s ease-out}#bootmsg{margin:10px 0 0;font-weight:700;color:#5a1450}
+#boot.go{pointer-events:none;animation:bOut .75s ease-in both}#boot.go #bC{animation:bGo .6s cubic-bezier(.6,-.2,.9,.5) both}
+@keyframes bPulse{50%{transform:scale(1.08);opacity:.85}}@keyframes bFloat{50%{transform:translateY(calc(var(--u)*3))}}@keyframes bFly{0%,100%{transform:translate(0,0)}50%{transform:translate(calc(var(--u)*2),calc(var(--u)*-4)) rotate(-3deg)}}@keyframes bTrail{to{transform:scaleX(.86) scaleY(.9)}}@keyframes bLine{from{transform:translateY(-30vh)}to{transform:translateY(120vh)}}@keyframes bIn{from{transform:scale(.6);opacity:0}}@keyframes bGo{to{transform:translate(90vw,-60vh) scale(1.3)}}@keyframes bOut{0%,45%{opacity:1}100%{opacity:0}}
+@media(orientation:landscape){#boot{--u:min(.62vw,1vh)}#bT{right:46%;top:20%}#bC{left:73%}#bGl{left:73%}#bB{left:27%;width:36vw}}
+@media(prefers-reduced-motion:reduce){#boot *{animation:none!important}.bL{display:none}}
 #rush{position:fixed;inset:0;opacity:0;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,transparent 48%,rgba(20,24,60,.62) 108%)}
 #rad{position:fixed;inset:0;opacity:0;pointer-events:none;transition:opacity 1.2s;background:radial-gradient(ellipse at 50% 48%,transparent 55%,rgba(120,255,30,.34) 115%)}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
@@ -44,7 +59,7 @@ button:focus-visible{outline:4px solid var(--sun);outline-offset:2px}button:disa
 @keyframes pop{0%{transform:scale(.3);opacity:0}14%{transform:scale(1.14);opacity:1}24%{transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:translateY(-34px)}}
 
 /* live height and speed, quiet on the right edge */
-#live{position:fixed;left:calc(14px + var(--l));top:calc(14px + var(--t));display:flex;flex-direction:column;gap:3px;pointer-events:none}
+#wrp{position:fixed;left:0;right:0;top:calc(13% + var(--t));display:none;flex-direction:column;align-items:center;pointer-events:none;will-change:transform;z-index:1}#wrp.on{display:flex}#wrp b{font:400 clamp(34px,11vw,62px)/1.05 var(--f);font-variant-numeric:tabular-nums;color:inherit;-webkit-text-stroke:8px var(--ink);paint-order:stroke fill}#wrp small{font:400 17px/1 var(--f);color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;margin-bottom:12px}body.warp #live,body.warp #cTop,body.warp #bombs{opacity:0}#live{position:fixed;left:calc(14px + var(--l));top:calc(14px + var(--t));display:flex;flex-direction:column;gap:3px;pointer-events:none}
 #live div{display:flex;align-items:baseline;gap:5px;line-height:1}#live b{font:400 24px/1 var(--f);color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;font-variant-numeric:tabular-nums}#live small{font:400 15px/1 var(--f);color:#fff;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill}
 @media(max-width:600px){#live b{font-size:21px}#cTop{top:calc(72px + var(--t));left:16px;right:16px}}
 /* floating action buttons: they light up when they can be used */
@@ -130,8 +145,8 @@ button:focus-visible{outline:4px solid var(--sun);outline-offset:2px}button:disa
 </head>
 <body>
 <canvas id="c" aria-label="Giant Leap game view"></canvas>
-<div id="boot"><h1>Giant Leap</h1><p id="bootmsg">Moving some very large people into place</p><div id="bootb"><i id="bootbar"></i></div></div>
-<div id="rad"></div><div id="rush"></div><div id="flash"></div>
+<div id="boot" aria-label="Giant Leap is loading"><div id="bSt"></div><div id="bGl"></div><img class="bI" alt="" src="splash/planet.webp" style="width:calc(var(--u)*50);right:-9%;top:3%;animation-duration:9s;animation-delay:-3.0s"><img class="bI" alt="" src="splash/gold.webp" style="width:calc(var(--u)*42);left:-7%;top:39%;animation-duration:7s;animation-delay:-2.3s"><img class="bI" alt="" src="splash/hive.webp" style="width:calc(var(--u)*36);right:-5%;top:36%;animation-duration:8s;animation-delay:-2.7s"><div class="bL" style="left:9%;animation-delay:-0.2s;animation-duration:1.2s"></div><div class="bL" style="left:27%;animation-delay:-0.8s;animation-duration:0.9s"></div><div class="bL" style="left:46%;animation-delay:-0.5s;animation-duration:1.4s"></div><div class="bL" style="left:68%;animation-delay:-0.1s;animation-duration:1s"></div><div class="bL" style="left:83%;animation-delay:-0.7s;animation-duration:1.3s"></div><div class="bL" style="left:94%;animation-delay:-0.4s;animation-duration:0.95s"></div><div id="bC"><div><div id="bTr"></div><img alt="" src="splash/car.webp"></div></div><img class="bI" alt="" src="splash/isles.webp" style="width:calc(var(--u)*74);left:4%;bottom:13%;animation-duration:6.5s;animation-delay:-2.2s"><div class="bK" style="left:-18%;bottom:-5%;width:70%;height:16%;opacity:0.9"></div><div class="bK" style="left:38%;bottom:-7%;width:80%;height:17%;opacity:0.95"></div><div class="bK" style="left:-10%;bottom:8%;width:40%;height:6%;opacity:0.5"></div><div class="bK" style="left:66%;bottom:10%;width:48%;height:6%;opacity:0.5"></div><div id="bT"><h1><span>GIANT</span><span>LEAP</span></h1></div><div id="bB"><div id="bootn">0 m</div><div id="bootb"><i id="bootbar"></i></div><p id="bootmsg"></p></div></div>
+<div id="rad"></div><div id="wrp" aria-hidden="true"><b id="wAlt">0</b><small>m up</small><b id="wDis">0</b><small>m travelled</small></div><div id="rush"></div><div id="flash"></div>
 <div id="pad" aria-label="Drag to steer, hold for nitro, flick for tricks"></div>
 <div id="pops" aria-live="polite"></div>
 
@@ -163,22 +178,17 @@ button:focus-visible{outline:4px solid var(--sun);outline-offset:2px}button:disa
 <div class="ov" id="result" hidden><h2 id="rh"></h2><div class="tot"><span class="coin"></span><span id="rt"></span></div><p id="rp"></p><ul id="rl" hidden></ul><button class="txt" id="rr"><span id="rrt">Tap to go again</span></button><button class="txt" id="rg">Garage</button></div>
 <div class="ov" id="pause" hidden><div class="card"><h2>Controls</h2><div class="keys"><b>Drag</b><span>Steer</span><b id="tkt">Tilt</b><span id="tks">Steer by leaning the phone</span><b>Tap</b><span>Launch when the rings meet</span><b>Hold</b><span>Nitro</span><b>Flick</b><span>Up or down to flip, sideways to roll</span><b>Bombs</b><span>Buy in the garage, tap to blast upwards</span></div><div class="btns"><button id="mute"></button><button id="tiltBtn" hidden></button><button id="wipe">Erase progress</button><button class="y" id="resume">Back</button></div><details id="credits"><summary>Credits</summary><p id="cred">"Car Concept" (Phantom) by Eric Chadwick, Darmstadt Graphics Group and Unity Fan, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, trimmed and recoloured, via Khronos. "80s Car" by Nick Ladd, "Car" by theking1322 and "Convertible" by Poly by Google, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. Other models are CC0 works by Quaternius, Kenney, Kay Lousberg, Isa Lousberg, Polygonal Mind, CreativeTrio, iPoly3D, Exceptional_3D, hat_my_guy and scaranto, from <a href="https://poly.pizza" target="_blank" rel="noopener">Poly Pizza</a>. Sounds: crowd cheering by Gregor Quendel (also reworked into choirs and creature voices), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Music "Pure Raceway" by MintoDog, space ambience "Observing the Star" by yd, engine loops by domasx2, and sounds by Kenney, Aeva, EZduzziteh, artisticdude, Almitory, Luke.RUSTLTD and wobbleboxx, all CC0, some slowed, reversed and layered for the upper skies, from <a href="https://opengameart.org" target="_blank" rel="noopener">OpenGameArt</a> and <a href="https://kenney.nl" target="_blank" rel="noopener">kenney.nl</a>. Fonts: Lilita One by Juan Montoreano and Figtree by Erik Kennedy, SIL Open Font License 1.1.</p></details></div></div></div>
 
-<script src="js/three.min.js"></script>
-<script src="js/gltf.js"></script>
-<script src="js/look.js"></script>
-<script src="js/assets.js"></script>
-<script src="js/faces.js"></script>
-<script src="js/core.js"></script>
-<script src="js/models.js"></script>
-<script src="js/heights.js"></script>
-<script src="js/land.js"></script>
-<script src="js/world.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/gestures.js"></script>
 <script>
-ASSETS.load(p => { document.getElementById('bootbar').style.width = p * 100 + '%'; }).then(() => {
-  const s = document.createElement('script'); s.src = 'js/game.js'; document.body.append(s);
-}).catch(e => { console.error(e); document.getElementById('bootmsg').textContent = 'The 3D models did not load. Reload the page to try again.'; });
+// The splash picture is shown first, and only then the heavy scripts load.
+(() => {
+  const el = id => document.getElementById(id), fail = e => { console.error(e); el('bootmsg').textContent = 'The game did not load. Reload the page to try again.'; };
+  const files = ['js/three.min.js', 'js/gltf.js', 'js/look.js', 'js/assets.js', 'js/faces.js', 'js/core.js', 'js/models.js', 'js/heights.js', 'js/levels.js', 'js/land.js', 'js/world.js', 'js/audio.js', 'js/gestures.js'];
+  const add = (src, tries = 3) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = false; s.onload = ok; s.onerror = () => { s.remove(); no(Error(src)); }; document.body.append(s); }).catch(e => { if (tries < 2) throw e; return new Promise(r => setTimeout(r, 400)).then(() => add(src, tries - 1)); });
+  const inOrder = async () => { await Promise.all(files.map(f => fetch(f).catch(() => 0))); for (const f of files) await add(f); }; // fetched together, run one after the other
+  const go = () => inOrder().then(() => ASSETS.load(p => { el('bootbar').style.transform = `translateX(${p * 100 - 100}%)`; el('bootn').textContent = Math.round(p * p * 100000).toLocaleString('en-US') + ' m'; })).then(() => add('js/game.js')).catch(fail);
+  const pics = Promise.all([...document.querySelectorAll('#boot img')].map(m => m.decode().catch(() => 0)).concat(document.fonts.load('40px "Lilita One"').catch(() => 0)));
+  Promise.race([pics, new Promise(r => setTimeout(r, 900))]).then(() => { let on = 0; const once = () => { if (!on++) go(); }; requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(once, 30))); setTimeout(once, 400); });
+})();
 </script>
 </body>
 </html>

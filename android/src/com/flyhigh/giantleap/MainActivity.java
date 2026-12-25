@@ -22,7 +22,7 @@ public class MainActivity extends Activity {
     getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true); // test builds only
     web = new WebView(this);
-    web.setBackgroundColor(0xFF2F9BF0);
+    web.setBackgroundColor(0xFF2C0F7A);
     web.setOverScrollMode(View.OVER_SCROLL_NEVER);
     WebSettings s = web.getSettings();
     s.setJavaScriptEnabled(true);
@@ -44,8 +44,8 @@ public class MainActivity extends Activity {
         try {
           InputStream in = getAssets().open("www/" + p);
           String t = p.endsWith(".js") ? "text/javascript" : p.endsWith(".html") ? "text/html" : p.endsWith(".css") ? "text/css" : p.endsWith(".json") ? "application/json"
-            : p.endsWith(".woff2") ? "font/woff2" : p.endsWith(".mp3") ? "audio/mpeg" : p.endsWith(".wav") ? "audio/wav" : "application/octet-stream";
-          return new WebResourceResponse(t, t.startsWith("font") || t.startsWith("audio") ? null : "utf-8", in);
+            : p.endsWith(".webp") ? "image/webp" : p.endsWith(".woff2") ? "font/woff2" : p.endsWith(".mp3") ? "audio/mpeg" : p.endsWith(".wav") ? "audio/wav" : "application/octet-stream";
+          return new WebResourceResponse(t, t.startsWith("image") || t.startsWith("font") || t.startsWith("audio") ? null : "utf-8", in);
         } catch (Exception e) {
           return new WebResourceResponse("text/plain", "utf-8", 404, "Not found", null, null);
         }

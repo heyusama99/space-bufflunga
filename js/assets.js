@@ -32,6 +32,12 @@
     for (const o of tex.values()) { o.map.anisotropy = 4; mk(o, finish({ map: o.map, alphaTest: o.cut ? .4 : 0, side: T.DoubleSide })); }
     return out;
   }
+  // Rounds off low-poly parts: neighbouring faces share their shading unless the corner between them is sharp (k: cosine of the sharpest angle kept smooth).
+  function round(g, k) {
+    const P = g.attributes.position, N = g.attributes.normal, n = P.count, F = new Float32Array(n), at = new Map(), a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3();
+    for (let i = 0; i < n; i += 3) { a.fromBufferAttribute(P, i); b.fromBufferAttribute(P, i + 1).sub(a); c.fromBufferAttribute(P, i + 2).sub(a); b.cross(c); F[i] = b.x; F[i + 1] = b.y; F[i + 2] = b.z; for (let j = 0; j < 3; j++) { const q = i + j, id = Math.round(P.getX(q) * 500) + ',' + Math.round(P.getY(q) * 500) + ',' + Math.round(P.getZ(q) * 500); let l = at.get(id); if (!l) at.set(id, l = []); l.push(q); } }
+    for (const l of at.values()) for (const q of l) { const i = q - q % 3, x = F[i], y = F[i + 1], z = F[i + 2], m = Math.hypot(x, y, z); if (!m) continue; let X = 0, Y = 0, Z = 0; for (const r of l) { const j = r - r % 3, u = F[j], v = F[j + 1], w = F[j + 2], o = Math.hypot(u, v, w); if (o && (x * u + y * v + z * w) / (m * o) >= k) { X += u; Y += v; Z += w; } } const o = Math.hypot(X, Y, Z) || 1, s = X * N.getX(q) + Y * N.getY(q) + Z * N.getZ(q) < 0 ? -1 : 1; N.setXYZ(q, s * X / o, s * Y / o, s * Z / o); }
+  }
   const meshesOf = k => { const l = [], s = raw[k].scene; s.updateMatrixWorld(true); s.traverse(o => { if (o.isMesh) l.push(o); }); return l; };
   const boxOf = parts => { const b = new T.Box3(); parts.forEach(p => { p.g.computeBoundingBox(); b.union(p.g.boundingBox); }); return b; };
   // o: {h|len|w: target size, yaw}. Result stands on y = 0, centred on x and z.
@@ -71,10 +77,10 @@
   function car(k, len, yaw, o) {
     o = o || {}; const all = meshesOf(k), wr = o.wheels || /wheel|tire_/i, isW = m => wr.test(m.name), R = new T.Matrix4().makeRotationY(yaw), whole = boxOf(merge(all, R)), F = fit(whole, { len }), M = F.clone().multiply(R), mine = {};
     const mk = r => mine[r] || (mine[r] = ROLE[r](o.color)), role = roles[k];
-    const dress = (ms, M) => { if (!role) { const p = merge(ms, M); p.forEach(q => { const c = q.mat; q.mat = shiny({ map: c.map, vertexColors: c.vertexColors, alphaTest: c.alphaTest, roughness: .38, metalness: .15, clearcoat: .9, clearcoatRoughness: .08, envMapIntensity: .28 }); }); return p; } const by = {}; ms.forEach(m => { const r = role(m.material.name); (by[r] = by[r] || []).push(m); }); return Object.keys(by).flatMap(r => merge(by[r], M).map(q => ({ g: q.g, mat: mk(r) }))); };
+    const dress = (ms, M, wh) => { if (!role) { const p = merge(ms, M); p.forEach(q => { round(q.g, wh ? .62 : .8); const c = q.mat; q.mat = shiny({ map: c.map, vertexColors: c.vertexColors, alphaTest: c.alphaTest, roughness: .34, metalness: .2, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: .5 }); }); return p; } const by = {}; ms.forEach(m => { const r = role(m.material.name); (by[r] = by[r] || []).push(m); }); return Object.keys(by).flatMap(r => merge(by[r], M).map(q => ({ g: q.g, mat: mk(r) }))); };
     const root = new T.Group(), body = group(dress(all.filter(m => !isW(m)), M)), wheels = [], sets = {}; root.add(body); let r = .4;
     all.filter(isW).forEach(m => { const q = m.name.match(/(Front|Rear)(L|R)/), id = q ? q[0] : m.name; (sets[id] = sets[id] || []).push(m); });
-    for (const id in sets) { const p = dress(sets[id], M), b = boxOf(p), c = b.getCenter(new T.Vector3()); p.forEach(q => q.g.translate(-c.x, -c.y, -c.z)); const v = group(p); v.position.copy(c); r = (b.max.y - b.min.y) / 2; root.add(v); wheels.push(v); }
+    for (const id in sets) { const p = dress(sets[id], M, true), b = boxOf(p), c = b.getCenter(new T.Vector3()); p.forEach(q => q.g.translate(-c.x, -c.y, -c.z)); const v = group(p); v.position.copy(c); r = (b.max.y - b.min.y) / 2; root.add(v); wheels.push(v); }
     const big = o.big; if (big) { const up = r * (big - 1) * 2 + .35; body.position.y = up; wheels.forEach(w => { w.scale.set(big, big, big); w.position.y = r * big; w.position.x *= 1.04; }); r *= big; whole.max.y += up / F.elements[0]; }
     const s = whole.getSize(new T.Vector3()).multiplyScalar(F.elements[0]); return { g: root, wheels, r, size: s, lift: body.position.y, paint: mine.paint || null };
   }

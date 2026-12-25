@@ -1,1 +1,1 @@
-<resources><style name="Game" parent="android:Theme.Material.NoActionBar"><item name="android:windowBackground">#2f9bf0</item><item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item></style></resources>
+<resources><style name="Game" parent="android:Theme.Material.NoActionBar"><item name="android:windowBackground">#2c0f7a</item><item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item></style></resources>

@@ -15,8 +15,8 @@ bundletool() {
   java -cp "${CP#:}" com.android.tools.build.bundletool.BundleToolMain "${args[@]}"
 }
 export JAVA_HOME="${JAVA_HOME:-/Applications/Android Studio.app/Contents/jbr/Contents/Home}"; export PATH="$JAVA_HOME/bin:$PATH"
-rm -rf build; mkdir -p build/classes build/assets/www/js build/assets/www/models build/assets/www/audio build/assets/www/fonts
-cp ../index.html build/assets/www/; cp ../js/*.js build/assets/www/js/; cp ../models/pack1.json ../models/pack2.json build/assets/www/models/; cp ../audio/* build/assets/www/audio/; cp ../fonts/* build/assets/www/fonts/
+rm -rf build; mkdir -p build/classes build/assets/www/js build/assets/www/models build/assets/www/audio build/assets/www/fonts build/assets/www/splash
+cp ../index.html build/assets/www/; cp ../js/*.js build/assets/www/js/; cp ../models/pack1.json ../models/pack2.json build/assets/www/models/; cp ../audio/* build/assets/www/audio/; cp ../fonts/* build/assets/www/fonts/; cp ../splash/* build/assets/www/splash/
 "$BT/aapt2" compile --dir res -o build/res.zip
 javac -nowarn -source 11 -target 11 -classpath "$JAR" -d build/classes $(find src -name '*.java') 2>&1 | grep -v "^warning\|^Note\|^[0-9]* warning" || true
 "$BT/d8" --release --min-api 26 --lib "$JAR" --output build $(find build/classes -name '*.class')

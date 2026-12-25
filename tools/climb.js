@@ -1,0 +1,2 @@
+// One climb as a strip of pictures: climbShots(from, to, n)
+window.climbShots = (a, b, n) => { let on = false; return Array.from({ length: n }, (_, i) => [Math.round(a + (b - a) * i / (n - 1)) + ' m', () => { const g = GAME.g, c = GAME.c; if (!on) { on = true; toAir(); } const y = a + (b - a) * i / (n - 1); Object.assign(GAME.g, { holed: 2, mooned: true, climbs: 99, guestT: 1e9 }); GAME.dropGuest(); for (let k = 0; k < 50; k++) { GAME.g.blast = null; GAME.c.y = y; GAME.c.vy = 300; GAME.c.vx = 85; GAME.frame(1 / 60, false); } GAME.frame(1 / 60); }]); };

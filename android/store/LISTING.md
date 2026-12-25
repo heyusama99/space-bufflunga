@@ -21,8 +21,8 @@ Floor it down a gigantic ramp, nail the launch, and send your car soaring over g
 FLY HIGHER
 • Time your launch when the rings meet for a perfect boost
 • Hold for nitro, fire rockets and ride sky boosters higher and higher
-• Fly into warp holes that throw you 20,000 m up, then past 100,000 m
-• Cross eleven worlds in the sky, from the Sky Isles and the Jelly Sea to the Void, the Fallout Zone and the Edge of Everything
+• Fly into a warp hole and race through a rainbow tunnel while your height and distance explode
+• Climb to eleven worlds you can see far above you, from the Sky Isles and the Jelly Sea to the Void, the Fallout Zone and the Edge of Everything
 
 BOMBS AWAY
 • Buy a Big Bomb, a Nuclear Bomb, a Megaton Bomb or the mighty Tsar Bomb with coins you earn

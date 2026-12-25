@@ -160,10 +160,10 @@
   function touchGround(c) {
     const e = Math.abs(wrap(c.pitch)), hit = -c.vy; c.y = 0;
     if (c.crashed) {
-      if (hit > 5) { c.vy = hit * 0.38; c.vx *= 0.72; c.w = -c.vx * 0.12 - 1; return 'bounce'; }
+      if (hit > 5) { c.vy = Math.min(30, hit * 0.38); c.vx *= 0.72; c.w = -c.vx * 0.12 - 1; return 'bounce'; }
       c.vy = 0; return 'roll';
     }
-    if (e > 1.0) { c.crashed = true; c.vy = hit * 0.42; c.vx *= 0.6; c.w = -4 - Math.random() * 4; return 'crash'; }
+    if (e > 1.0) { c.crashed = true; c.vy = Math.min(48, hit * 0.42); c.vx *= 0.6; c.w = -4 - Math.random() * 4; return 'crash'; }
     const clean = e < 0.42;
     c.vx *= clean ? 0.94 : 0.72;
     c.vy = hit > 9 ? hit * (clean ? 0.2 : 0.3) : 0; c.w = 0;
@@ -193,7 +193,7 @@
 
   const pay = {
     dist: x => Math.round(Math.max(0, x) * 0.22),
-    high: y => Math.round(Math.min(y, 5000) * 0.15 + Math.max(0, y - 5000) * 0.04),
+    high: y => Math.round(Math.min(y, 5000) * 0.15 + Math.min(55000, Math.max(0, y - 5000)) * 0.04 + Math.max(0, y - 60000) * 0.01),
     coin: zone => Math.round(1 + zone * 0.5),
     first: i => Math.round(140 * Math.pow(1.5, i) / 10) * 10,
     again: i => 10 + i * 20,
