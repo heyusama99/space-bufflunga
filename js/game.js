@@ -644,8 +644,10 @@
   $('music').onclick = () => { save.music = !save.music; store(); SND.init(); SND.tunes(save.music); showMute(); $('music').blur(); }; SND.tunes(save.music);
   $('tiltBtn').onclick = () => { save.tilt = save.tilt === false; store(); showMute(); GESTURES.tilt.centre(); };
   $('faceBtn').onclick = () => { SND.init(); SND.click(); sheet('brief', $('brief').classList.contains('off')); }; $('styleBtn').onclick = () => { SND.init(); SND.click(); sheet('style', $('style').classList.contains('off')); };
-  const pause = p => { paused = p; showMute(); if (!p) GESTURES.tilt.centre(); $('pause').hidden = !p; if (p) SND.engine(false, 0); armed = false; $('wipe').textContent = 'Erase progress'; }; let armed = false;
+  const pause = p => { paused = p; showMute(); if (!p) GESTURES.tilt.centre(); $('pause').hidden = !p; $('restart').hidden = !['ramp', 'air', 'ground'].includes(mode); if (p) SND.engine(false, 0); armed = false; $('wipe').textContent = 'Erase progress'; }; let armed = false;
   $('pbtn').onclick = () => { pause(!paused); $('pbtn').blur(); }; $('resume').onclick = () => pause(false);
+  // Pays out the run so far, then goes straight back to the top of the ramp with the same car and card.
+  $('restart').onclick = () => { const card = deal, had = save.coins; pause(false); endRun(); const won = save.coins - had; leave(() => { drive(card); if (won > 0 && !real) pop('+' + fmt(won) + ' coins'); }); };
   $('wipe').onclick = () => { if (!armed) { armed = true; $('wipe').textContent = 'Tap again to erase'; return; } const m = save.mute, mu = save.music; real = null; sandbox = false; save = C.newSave(); save.mute = m; save.music = mu; store(); pause(false); $('result').hidden = $('reveal').hidden = true; toHome(); };
 
   // ---------- input
