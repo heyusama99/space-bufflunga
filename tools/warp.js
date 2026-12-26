@@ -1,0 +1,2 @@
+// Inside and out of a warp hole: warpShots(which hole, seconds[]) for sheet()
+window.warpShots = (i, ts) => ts.map((s, n) => [s + 's', () => { if (!n) { toAir(); Object.assign(GAME.g, { mooned: true, climbs: 99, rockets: 0, blast: null, push: null }); GAME.c.y = i ? 70000 : 3000; GAME.c.vx = 90; GAME.c.vy = 0; for (let k = 0; k < 40; k++) { GAME.g.guestT = 1e9; GAME.frame(1 / 60, false); } GAME.enterHole(i); } for (let k = Math.round((s - (ts[n - 1] || 0)) * 60); k > 0; k--) { GAME.g.guestT = 1e9; GAME.frame(1 / 60, false); } GAME.frame(1 / 60); }]);

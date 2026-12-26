@@ -6,7 +6,7 @@ Built with [three.js](https://threejs.org). It runs in a browser or as an Androi
 
 ## New in 1.1
 
-Bombs you buy with coins, warp holes through a rainbow tunnel to 110,000 m and 250,000 m, and eleven sky worlds you can see from below and climb up to. The big places are in `js/levels.js`, beings, bombs and warp holes in `js/heights.js`, their sounds are built by `tools/scary.py`.
+Bombs you buy with coins, warp holes through another dimension that spit you out 250,000 or 500,000 miles away, and eleven sky worlds you can see from below and climb up to. The big places are in `js/levels.js`, beings, bombs and warp holes in `js/heights.js`, their sounds are built by `tools/scary.py`.
 
 ## Play
 

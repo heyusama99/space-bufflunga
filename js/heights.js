@@ -1,4 +1,4 @@
-// Eleven worlds stacked on top of each other, from 5,000 m to 285,000 m, with strange beings from 100,000 m up:
+// Eleven worlds stacked on top of each other, from 10,000 m to 285,000 m, with strange beings from 100,000 m up:
 // small far-off scenery (the big places are in levels.js), the beings who live there, warp holes, bombs and the mushroom cloud.
 (function () {
   const T = THREE, { mat, glow, compact, glowTex } = MODELS, LOW = matchMedia('(pointer: coarse)').matches;
@@ -24,11 +24,11 @@
 
   // ---------- the layers. bed: looped ambience, gift: coins for finding it the first time ever
   const LAYERS = [
-    { id: 'isles', y: 5000, name: 'Sky Isles', bed: 'a_isles', gift: 100 },
-    { id: 'jelly', y: 20000, name: 'Jelly Sea', bed: 'a_jelly', gift: 200 },
-    { id: 'dragon', y: 42000, name: 'Dragon Heights', bed: 'a_dragon', gift: 350 },
-    { id: 'saucer', y: 67000, name: 'Saucer Alley', bed: 'a_saucer', gift: 600 },
-    { id: 'galaxy', y: 94000, name: 'The Galaxy', bed: 'space', gift: 900 },
+    { id: 'isles', y: 10000, name: 'Sky Isles', bed: 'a_isles', gift: 100 },
+    { id: 'jelly', y: 26000, name: 'Jelly Sea', bed: 'a_jelly', gift: 200 },
+    { id: 'dragon', y: 46000, name: 'Dragon Heights', bed: 'a_dragon', gift: 350 },
+    { id: 'saucer', y: 69000, name: 'Saucer Alley', bed: 'a_saucer', gift: 600 },
+    { id: 'galaxy', y: 95000, name: 'The Galaxy', bed: 'space', gift: 900 },
     { id: 'gold', y: 123000, name: 'Golden Ruins', bed: 'a_gold', gift: 1400, perk: 'Double coins up here' },
     { id: 'white', y: 153000, name: 'The White Nothing', bed: 'a_white', gift: 2000 },
     { id: 'void', y: 185000, name: 'The Void', bed: 'a_void', gift: 3000 },
@@ -167,9 +167,9 @@
   // Ordinary visitors below 100,000 m. The strange ones live above it, the scariest highest up.
   const GUESTS = [
     { k: 'hero', min: 400, max: 3000, how: 'hero', hello: 'Captain Zoom is here!', say: 'Captain Zoom gives you a push!' },
-    { k: 'pig', size: .75, min: 2000, max: 42000, how: 'cross', say: 'Pigs can fly!' },
-    { k: 'dragon', size: .6, min: 42000, max: 67000, how: 'cross', say: 'Dragon toll paid', snd: 'growl' },
-    { k: 'ufo', size: .55, min: 67000, max: 1e5, how: 'ufo', hello: 'Is that a UFO?', say: 'Beam me up!', snd: 'alien' },
+    { k: 'pig', size: .75, min: 2000, max: 46000, how: 'cross', say: 'Pigs can fly!' },
+    { k: 'dragon', size: .6, min: 46000, max: 69000, how: 'cross', say: 'Dragon toll paid', snd: 'growl' },
+    { k: 'ufo', size: .55, min: 69000, max: 1e5, how: 'ufo', hello: 'Is that a UFO?', say: 'Beam me up!', snd: 'alien' },
     { k: 'astro', size: .7, min: 80000, max: 1e5, how: 'cross', say: 'Lost astronaut high five!' },
     { k: 'whale', min: 1e5, max: 1e9, how: 'cross', hello: 'A whale with a garden!', say: 'Bounced off a sky whale', snd: 'whale' },
     { k: 'jelly', min: 1e5, max: 1e9, how: 'cross', hello: 'Giant jellyfish!', say: 'Jelly bounce!', snd: 'whale' },
@@ -192,21 +192,28 @@
   const swirl = (a, b) => new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { t: { value: 0 }, a: { value: new T.Color(a) }, b: { value: new T.Color(b) } },
     vertexShader: 'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: 'varying vec2 u;uniform float t;uniform vec3 a,b;void main(){float r=length(u),g=atan(u.y,u.x),s=.5+.5*sin(g*5.+9./(r+.18)-t*7.);vec3 c=mix(a,b,s)*smoothstep(.12,.75,r)*1.5;c+=vec3(1.)*smoothstep(.1,.0,abs(r-.9));gl_FragColor=vec4(c,smoothstep(1.,.94,r));}' });
-  const HOLES = [{ k: 'hole1', a: '#5b1fff', b: '#31e3ff', name: 'Warp hole!', to: 110000, far: 1e5, T: 8.5 }, { k: 'hole2', a: '#ff1f4d', b: '#ffb01f', name: 'THE DEEP HOLE', to: 250000, far: 1e6, T: 11 }], swirls = [];
+  // far: metres it carries you, 250,000 and 500,000 miles
+  const HOLES = [{ k: 'hole1', a: '#5b1fff', b: '#31e3ff', name: 'Warp hole!', to: 236000, far: 4.02e8, T: 4.6 }, { k: 'hole2', a: '#ff1f4d', b: '#ffb01f', name: 'THE DEEP HOLE', to: 285000, far: 8.05e8, T: 5.6 }], swirls = [];
   HOLES.forEach((h, i) => { MODELS.props[h.k] = { r: 7, hole: i + 1, air: true, color: h.b, make(b) {
     const m = new T.Mesh(new T.PlaneGeometry(30, 30), swirl(h.a, h.b)); m.rotation.y = -Math.PI / 2; b.g.add(m); swirls.push(m.material); put(b.g, ringOf(12, a => ['oct', '*' + h.b, [0, Math.cos(a) * 16, Math.sin(a) * 16], [.8, 2, .8], [a, 0, 0]])); } }; });
-  // The inside of a warp hole: another dimension, a bending tunnel of glowing rainbow grid lines. It covers everything except the car.
-  function makeTunnel() { const m = new T.Mesh(new T.CylinderGeometry(30, 30, 640, 40, 64, true).rotateX(Math.PI / 2), new T.ShaderMaterial({ depthWrite: false, depthTest: false, side: T.BackSide, uniforms: { t: { value: 0 }, o: { value: 0 }, s: { value: 0 }, k: { value: 0 } },
-    vertexShader: 'varying vec2 u;varying float z;uniform float t;void main(){u=uv;vec3 p=position;z=p.z;float d=max(0.,-z);p.xy*=1.-smoothstep(200.,318.,d);p.x+=sin(t*.8)*d*d*.0009;p.y+=cos(t*.63)*d*d*.0007;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
-    fragmentShader: `varying vec2 u;varying float z;uniform float t,o,s,k;
-      vec3 hue(float h){return .5+.5*cos(6.2832*(h+vec3(0.,.33,.67)));}
+  // The inside of a warp hole: another dimension. A twisting neon tube in a black void, light pulled into long lines, a blinding core ahead.
+  // It opens around the car like an iris and covers everything but the car. o: how far open, s: metres scrolled, k: 0 to 1 how far through, m: which hole.
+  function makeTunnel() { const m = new T.Mesh(new T.CylinderGeometry(30, 30, 640, 40, 64, true).rotateX(Math.PI / 2), new T.ShaderMaterial({ depthWrite: false, depthTest: false, side: T.BackSide, uniforms: { t: { value: 0 }, o: { value: 0 }, s: { value: 0 }, k: { value: 0 }, m: { value: 0 } },
+    vertexShader: 'varying vec2 u;varying float z;varying vec4 q;uniform float t,k;void main(){u=uv;vec3 p=position;z=p.z;float d=max(0.,-z);p.xy*=(1.-smoothstep(170.,318.,d))*(1.+.10*sin(d*.05-t*9.)*k);p.x+=sin(t*1.5)*d*d*.0011;p.y+=cos(t*1.1)*d*d*.0009;q=projectionMatrix*modelViewMatrix*vec4(p,1.);gl_Position=q;}',
+    fragmentShader: `varying vec2 u;varying float z;varying vec4 q;uniform float t,o,s,k,m;
+      vec3 hue(float h){vec3 a=.5+.5*cos(6.2832*(h+vec3(0.,.33,.67))),b=vec3(1.,.28+.4*sin(6.2832*h),.12+.5*max(0.,cos(6.2832*h)));return mix(a,b,m);}
       float rnd(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
-      void main(){ if(rnd(floor(gl_FragCoord.xy/6.))>o) discard; float d=max(0.,-z)/320., a=u.x*24.+(z+s)*.006, l=(z-s)/13.; vec2 g=vec2(a,l), c=floor(g), f=abs(fract(g)-.5), w=fwidth(g);
-        float line=max(smoothstep(.5-.045-w.x*1.5,.5,f.x),smoothstep(.5-.045-w.y*1.5,.5,f.y)), soft=max(smoothstep(.2,.5,f.x),smoothstep(.2,.5,f.y));
-        vec3 r=hue(u.x*2.+l*.03+t*.22), q=r*.10+r*soft*.28; float lit=step(.9-k*.12,rnd(vec2(mod(c.x,24.),c.y)+floor(t*3.)*.0)); q+=hue(rnd(c)+t*.4)*lit*(.35+.35*sin(t*6.+c.y)); q+=r*line*1.5+line*.25;
-        q=mix(q,vec3(1.)*.95+r*.15,smoothstep(.55,1.,d)); gl_FragColor=vec4(q,1.); }` })); m.frustumCulled = false; m.visible = false; m.renderOrder = -.5; scene.add(m); return m; }
+      float rays(float n,float len,float v,float hit){float c=u.x*n,i=floor(c),f=abs(fract(c)-.5),l=(z-s*v)/len+rnd(vec2(i,n))*9.,j=floor(l);return step(hit,rnd(vec2(i,j)))*smoothstep(.0,.9,fract(l))*smoothstep(1.,.93,fract(l))*smoothstep(.5,.1,f);}
+      void main(){ vec2 e=q.xy/q.w; float rim=length(e)-o*1.6; if(rim>0.) discard;
+        float d=max(0.,-z)/320., a=u.x+(z+s*.35)*.0011*(1.+k), w=.5+.5*sin(6.2832*(a*3.+sin(a*12.566+z*.012+t)*.12)+z*.03-t*5.);
+        vec3 r=hue(a*2.+z*.002-t*.35); vec3 c=r*w*w*.34*(1.-k*.4)+hue(a+t*.2)*.03;
+        vec2 g=vec2(a*20.,(z-s)/30.),f=abs(fract(g)-.5),y=fwidth(g); float edge=smoothstep(.46-y.x*1.5,.5,f.x),ring=smoothstep(.46-y.y*1.5,.5,f.y)*(1.-k*.75),soft=smoothstep(.2,.5,f.x)*.5+smoothstep(.2,.5,f.y)*.4*(1.-k*.75);
+        c+=r*(edge+ring)*1.3+r*soft*.35+vec3(edge*ring);
+        c+=(vec3(.8)+hue(floor(u.x*110.)*.07)*.6)*rays(110.,70.+190.*k,1.7,.80-.22*k)*1.2+hue(u.x*3.+t*.3)*rays(46.,120.+260.*k,1.25,.72-.2*k)*1.1;
+        float b=smoothstep(.42-.12*k,.96,d); c=mix(c,vec3(1.)-(1.-hue(t*.25))*.25*(1.-b),b*b); c+=hue(t*.5)*smoothstep(-.14,0.,rim)*step(o,.98)*1.6;
+        gl_FragColor=vec4(c,1.); }` })); m.frustumCulled = false; m.visible = false; m.renderOrder = -.5; scene.add(m); return m; }
   let inside = false; // o: 0 to 1 how much of the tunnel shows, s: how far it has scrolled, k: 0 to 1 how far through
-  function warpView(cam, t, o, s, k) { inside = o > .5; if (!tunnel) return; tunnel.visible = o > .01; if (!tunnel.visible) return; const u = tunnel.material.uniforms; u.t.value = t; u.o.value = Math.min(1, o * 1.05); u.s.value = s; u.k.value = k; tunnel.position.copy(cam.position); tunnel.quaternion.copy(cam.quaternion); }
+  function warpView(cam, t, o, s, k, m) { inside = o > .5; if (!tunnel) return; tunnel.visible = o > .01; if (!tunnel.visible) return; const u = tunnel.material.uniforms; u.t.value = t; u.o.value = o; u.m.value = m || 0; u.s.value = s; u.k.value = k; tunnel.position.copy(cam.position); tunnel.quaternion.copy(cam.quaternion); }
 
   // ---------- bombs. up: how high they throw the car, r: blast radius, need: giants beaten first
   const BOMBS = [

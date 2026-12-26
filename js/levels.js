@@ -111,9 +111,9 @@
   const U = 3.2, R = 104 * U; // U: world metres per model unit, R: how far the main island reaches
   // Every level has a fixed place in the sky and is drawn in true perspective, so it never drifts off as you get there.
   // Fast trips skip some places, so the ones you do pass each get a moment to themselves. on: shown on this trip, sz: metres of real height per metre on screen.
-  // The further from its neighbours, the bigger a place is. A place in sight never moves or grows for this; a far-off one may fade away.
+  // The further from its neighbours, the bigger a place is. None shows until you are 4,000 m up. A place in sight never moves or grows for this; a far-off one may fade away.
   const N = HEIGHTS.LAYERS.length, GAP = 2.4, on = Array(N).fill(true), sz = Array(N).fill(1), vis = Array(N).fill(1);
-  const size = (i, set) => { const l = HEIGHTS.LAYERS, y = l[i].y; let a = i - 1, b = i + 1; while (a >= 0 && !set[a]) a--; while (b < N && !set[b]) b++; return .11 * Math.sqrt((y - (a < 0 ? -500 : l[a].y)) * ((b < N ? l[b].y : 320000) - y)) / R; };
+  const size = (i, set) => { const l = HEIGHTS.LAYERS, y = l[i].y; let a = i - 1, b = i + 1; while (a >= 0 && !set[a]) a--; while (b < N && !set[b]) b++; return Math.min(.085 * Math.sqrt((y - (a < 0 ? -500 : l[a].y)) * ((b < N ? l[b].y : 320000) - y)) / R, (y - 4000) / 2900); };
   for (let i = 0; i < N; i++) sz[i] = size(i, on);
   // when: seconds until each level goes by, null if this trip does not reach it. y: where you are now.
   function plan(when, y) {
@@ -124,12 +124,14 @@
   // Where a level is from height y. up: metres above you, out: metres ahead, k: 1 once it is in range. You climb to it along a slant, rise straight past its shore, and it falls away below.
   function view(i, y) {
     if (vis[i] < .02) return null; const up = (HEIGHTS.LAYERS[i].y - y) / sz[i], far = up > 0 ? 2900 : 3600, k = Math.min(1, (far - Math.abs(up)) / 500) * vis[i]; if (k <= 0) return null;
-    return { up, out: R * 1.35 + (up > 0 ? 1.25 : 1.1) * (Math.sqrt(up * up + 62500) - 250), k };
+    return { up, out: R * 2 + (up > 0 ? 1.25 : 1.1) * (Math.sqrt(up * up + 62500) - 250), k };
   }
   const init = (sc, todo) => { scene = sc; HEIGHTS.LAYERS.forEach((q, i) => todo.push(() => { L[i] = build(q.id); })); };
+  let head = -.52; const look = new T.Vector3(); // which way the camera faces, so the places stay in the middle of a narrow phone screen
   function step(cam, t, y, camera, hide) {
+    camera.getWorldDirection(look); if (Math.hypot(look.x, look.z) > .15) head += (Math.max(-1.7, Math.min(0, Math.atan2(look.z, look.x))) - head) * .06;
     for (let i = 0; i < N; i++) vis[i] += ((on[i] ? 1 : 0) - vis[i]) * .12;
-    L.forEach((r, i) => { const v = hide ? null : view(i, y); r.visible = !!v; if (!v) return; const az = -.52 + Math.sin(i * 2.1) * .06; r.position.set(cam.x + Math.cos(az) * v.out, cam.y + v.up, cam.z + Math.sin(az) * v.out); r.scale.setScalar(U * v.k); r.rotation.y = -az + Math.sin(i * 1.7) * .1; });
+    L.forEach((r, i) => { const v = hide ? null : view(i, y); r.visible = !!v; if (!v) return; const az = head + .05 + Math.sin(i * 2.1) * .06; r.position.set(cam.x + Math.cos(az) * v.out, cam.y + v.up, cam.z + Math.sin(az) * v.out); r.scale.setScalar(U * v.k); r.rotation.y = -az + Math.sin(i * 1.7) * .1; });
   }
   window.LEVELS = { init, step, view, plan, on, MAKE, list: L, tube };
 })();

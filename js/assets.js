@@ -73,6 +73,13 @@
     concept: n => /Paint 1/.test(n) ? 'paint' : /Paint 2|Mirror/.test(n) ? 'dark' : /Glass/.test(n) ? 'glass' : /Rim|Disc/.test(n) ? 'rim' : /Tire/.test(n) ? 'tire' : /Headlight/.test(n) ? 'head' : /Brakelight|Signal/.test(n) ? 'tail' : 'trim',
     wedge: n => ({ mat2: 'paint', mat17: 'glass', mat22: 'rim', mat14: 'tail', mat8: 'tail', mat15: 'head', mat25: 'head' })[n] || 'trim',
   };
+  // Some models come with the front wheels turned as if steering. Turn each wheel until it is at its thinnest, so its axle points straight across and it spins true.
+  function straighten(p, b) {
+    if (b.max.z - b.min.z > (b.max.y - b.min.y) * .9) return; // a whole axle in one piece
+    const wide = a => { const s = Math.sin(a), c = Math.cos(a); let lo = 1e9, hi = -1e9; for (const q of p) { const P = q.g.attributes.position; for (let i = 0; i < P.count; i += 3) { const z = P.getZ(i) * c - P.getX(i) * s; if (z < lo) lo = z; if (z > hi) hi = z; } } return hi - lo; };
+    let best = 0, w = wide(0) * .97; for (let d = -45; d <= 45; d++) { const n = wide(d * Math.PI / 180); if (n < w) { w = n; best = d * Math.PI / 180; } } if (!best) return;
+    p.forEach(q => q.g.rotateY(best)); const m = boxOf(p).getCenter(new T.Vector3()); p.forEach(q => q.g.translate(-m.x, -m.y, -m.z));
+  }
   // Car: body parts by material, wheels on their own pivots so they can spin.
   function car(k, len, yaw, o) {
     o = o || {}; const all = meshesOf(k), wr = o.wheels || /wheel|tire_/i, isW = m => wr.test(m.name), R = new T.Matrix4().makeRotationY(yaw), whole = boxOf(merge(all, R)), F = fit(whole, { len }), M = F.clone().multiply(R), mine = {};
@@ -80,7 +87,7 @@
     const dress = (ms, M, wh) => { if (!role) { const p = merge(ms, M); p.forEach(q => { round(q.g, wh ? .62 : .8); const c = q.mat; q.mat = shiny({ map: c.map, vertexColors: c.vertexColors, alphaTest: c.alphaTest, roughness: .34, metalness: .2, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: .5 }); }); return p; } const by = {}; ms.forEach(m => { const r = role(m.material.name); (by[r] = by[r] || []).push(m); }); return Object.keys(by).flatMap(r => merge(by[r], M).map(q => ({ g: q.g, mat: mk(r) }))); };
     const root = new T.Group(), body = group(dress(all.filter(m => !isW(m)), M)), wheels = [], sets = {}; root.add(body); let r = .4;
     all.filter(isW).forEach(m => { const q = m.name.match(/(Front|Rear)(L|R)/), id = q ? q[0] : m.name; (sets[id] = sets[id] || []).push(m); });
-    for (const id in sets) { const p = dress(sets[id], M, true), b = boxOf(p), c = b.getCenter(new T.Vector3()); p.forEach(q => q.g.translate(-c.x, -c.y, -c.z)); const v = group(p); v.position.copy(c); r = (b.max.y - b.min.y) / 2; root.add(v); wheels.push(v); }
+    for (const id in sets) { const p = dress(sets[id], M, true), b = boxOf(p), c = b.getCenter(new T.Vector3()); p.forEach(q => q.g.translate(-c.x, -c.y, -c.z)); straighten(p, b); const v = group(p); v.position.copy(c); r = (b.max.y - b.min.y) / 2; root.add(v); wheels.push(v); }
     const big = o.big; if (big) { const up = r * (big - 1) * 2 + .35; body.position.y = up; wheels.forEach(w => { w.scale.set(big, big, big); w.position.y = r * big; w.position.x *= 1.04; }); r *= big; whole.max.y += up / F.elements[0]; }
     const s = whole.getSize(new T.Vector3()).multiplyScalar(F.elements[0]); return { g: root, wheels, r, size: s, lift: body.position.y, paint: mine.paint || null };
   }
