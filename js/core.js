@@ -17,16 +17,17 @@
     { id: 'king',   name: 'King Cash',      h: 440, x: 31500, line: 'The Captain came back. In solid gold.' },
   ];
 
+  // pace: how briskly it runs down the ramp. sky: metres up it can reach, with no upgrades and with all of them.
   const CARS = [
-    { id: 'hatch',   name: 'Rusty Hatch',     price: 0,     need: 0, power: 1,    mass: 1,   air: 1,    spin: 1,    nitro: 1 },
-    { id: 'van',     name: 'Blue Roadster',   price: 1200,  need: 1, power: 1.16, mass: 1.1, air: 0.95, spin: 1.1,  nitro: 1.1 }, // id kept from the old van so saved games still load
-    { id: 'monster', name: 'Monster Pickup',  price: 4000,  need: 2, power: 1.28, mass: 3,   air: 1.1,  spin: 0.85, nitro: 1.15 },
-    { id: 'muscle',  name: "Muscle '69",      price: 8000, need: 3, power: 1.48, mass: 1.8, air: 0.9,  spin: 1.1,  nitro: 1.2 },
-    { id: 'wedge',   name: 'Night Wedge',     price: 14000, need: 4, power: 1.6,  mass: 1.4, air: 0.75, spin: 1.2,  nitro: 1.25 },
-    { id: 'super',   name: 'Formula Racer',   price: 22000, need: 5, power: 1.7,  mass: 1.3, air: 0.7,  spin: 1.3,  nitro: 1.3 },
-    { id: 'phantom', name: 'Phantom',         price: 32000, need: 6, power: 1.84, mass: 1.8, air: 0.62, spin: 1.25, nitro: 1.45 },
-    { id: 'rocket',  name: 'Star Fighter',    price: 50000, need: 8, power: 1.95, mass: 2,   air: 0.55, spin: 1.2,  nitro: 1.7 },
-    { id: 'midas',   name: 'Phantom Midas',   price: 80000, need: 9, power: 2.15, mass: 2.4, air: 0.5,  spin: 1.4,  nitro: 1.8 },
+    { id: 'hatch',   name: 'Rusty Hatch',     price: 0,     need: 0, power: 1,    mass: 1,   air: 1,    spin: 1,    nitro: 1, pace: 0.6, sky: [1500, 4000] },
+    { id: 'van',     name: 'Blue Roadster',   price: 1200,  need: 1, power: 1.16, mass: 1.1, air: 0.95, spin: 1.1,  nitro: 1.1, pace: 0.68, sky: [4500, 11000] }, // id kept from the old van so saved games still load
+    { id: 'monster', name: 'Monster Pickup',  price: 4000,  need: 2, power: 1.28, mass: 3,   air: 1.1,  spin: 0.85, nitro: 1.15, pace: 0.74, sky: [8000, 20000] },
+    { id: 'muscle',  name: "Muscle '69",      price: 8000, need: 3, power: 1.48, mass: 1.8, air: 0.9,  spin: 1.1,  nitro: 1.2, pace: 0.82, sky: [15000, 36000] },
+    { id: 'wedge',   name: 'Night Wedge',     price: 14000, need: 4, power: 1.6,  mass: 1.4, air: 0.75, spin: 1.2,  nitro: 1.25, pace: 0.9, sky: [26000, 62000] },
+    { id: 'super',   name: 'Formula Racer',   price: 22000, need: 5, power: 1.7,  mass: 1.3, air: 0.7,  spin: 1.3,  nitro: 1.3, pace: 1, sky: [42000, 100000] },
+    { id: 'phantom', name: 'Phantom',         price: 32000, need: 6, power: 1.84, mass: 1.8, air: 0.62, spin: 1.25, nitro: 1.45, pace: 1, sky: [65000, 160000] },
+    { id: 'rocket',  name: 'Star Fighter',    price: 50000, need: 8, power: 1.95, mass: 2,   air: 0.55, spin: 1.2,  nitro: 1.7, pace: 1, sky: [110000, 230000] },
+    { id: 'midas',   name: 'Phantom Midas',   price: 80000, need: 9, power: 2.15, mass: 2.4, air: 0.5,  spin: 1.4,  nitro: 1.8, pace: 1, sky: [170000, 300000] },
   ];
 
   const UPGRADES = [
@@ -48,7 +49,7 @@
     { k: 'air', t: 'Stay airborne for {n} seconds', n: l => 9 + l * 3 }, { k: 'top', t: 'Hit {n} km/h', n: l => 500 + l * 250 },
     { k: 'pads', t: 'Hit all 3 boost pads', n: () => 3 }, { k: 'clean', t: 'Make a clean landing', n: () => 1 },
     { k: 'chain', t: 'Build a stunt chain of {n}', n: l => 4 + (l >> 1) },
-    { k: 'springs', t: 'Bounce on {n} springs', n: l => 2 + (l >> 2) }, { k: 'meet', t: 'Meet {n} sky visitors', n: l => l < 5 ? 1 : 2 }, { k: 'ko', t: 'Knock down {n} giants', n: l => l < 4 ? 1 : 2 }, { k: 'meteor', t: 'Go full meteor {n} times', n: l => l < 4 ? 1 : 2 }, { k: 'gift', t: 'Open {n} mystery gifts', n: l => l < 3 ? 1 : 2 }, { k: 'back', t: 'Bat a throw back at a giant', n: () => 1, need: 2 }, { k: 'moon', t: 'Bounce off the Moon', n: () => 1, need: 5 }, { k: 'high', t: 'Climb {n} m high', n: l => Math.round(4 * Math.pow(1.7, l)) * 100 }, { k: 'mega', t: 'Ride {n} sky boosters', n: l => l < 4 ? 1 : 2 }, { k: 'mo', t: 'Reach momentum {n}', n: l => Math.min(9, 4 + (l >> 1)) }, { k: 'power', t: 'Grab {n} power-ups', n: l => l < 3 ? 1 : 2 }, { k: 'head', t: 'Bounce off a giant\'s head', n: () => 1 },
+    { k: 'springs', t: 'Bounce on {n} springs', n: l => 2 + (l >> 2) }, { k: 'meet', t: 'Meet {n} sky visitors', n: l => l < 5 ? 1 : 2, need: 3 }, { k: 'ko', t: 'Knock down {n} giants', n: l => l < 4 ? 1 : 2 }, { k: 'meteor', t: 'Go full meteor {n} times', n: l => l < 4 ? 1 : 2 }, { k: 'gift', t: 'Open {n} mystery gifts', n: l => l < 3 ? 1 : 2 }, { k: 'back', t: 'Bat a throw back at a giant', n: () => 1, need: 2 }, { k: 'moon', t: 'Bounce off the Moon', n: () => 1, need: 5 }, { k: 'high', t: 'Climb {n} m high', n: l => Math.round(4 * Math.pow(1.7, l)) * 100 }, { k: 'mega', t: 'Ride {n} sky boosters', n: l => l < 4 ? 1 : 2 }, { k: 'mo', t: 'Reach momentum {n}', n: l => Math.min(9, 4 + (l >> 1)) }, { k: 'power', t: 'Grab {n} power-ups', n: l => l < 3 ? 1 : 2 }, { k: 'head', t: 'Bounce off a giant\'s head', n: () => 1 },
   ];
   function fillMissions(s) {
     s.missions = (s.missions || []).filter(m => MISSIONS.some(d => d.k === m.k));
@@ -72,7 +73,8 @@
   function stats(s) {
     const c = CARS.find(k => k.id === s.car) || CARS[0], u = s.up;
     return {
-      car: c, kick: 1 + 2.34 * CARS.indexOf(c) / (CARS.length - 1), // extra shove at the lip: with BIG this makes 3x for the first car and 10x for the fastest
+      car: c, kick: .8 + 2.54 * CARS.indexOf(c) / (CARS.length - 1), // extra shove at the lip: with BIG this makes 10x for the fastest car, while the first one just rolls off
+      pace: c.pace, sky: c.sky[0] + (c.sky[1] - c.sky[0]) * Object.values(u).reduce((a, b) => a + b, 0) / (UPGRADES.length * MAX),
       H: 46 + u.ramp * 13,
       acc: (3.4 + u.engine * 2) * c.power,
       nitroT: 0.6 + u.nitro * 0.18,
@@ -116,13 +118,13 @@
 
   // c: car state {s,v,x,y,z,vx,vy,vz,pitch,w,fuel}
   function stepRamp(c, st, ramp, gas, nitro, dt) {
-    const p = rampAt(ramp, c.s), u = c.v / BIG;
+    const p = rampAt(ramp, c.s), q0 = BIG * st.pace, u = c.v / q0;
     let a = -G * Math.sin(p.th) - st.drag * u * u - 0.4;
     // Turbo spools up while you stay on the gas, and punches hardest on the climb.
     c.turbo = gas ? Math.min(1, c.turbo + dt / 3.4) : Math.max(0, c.turbo - dt * 1.6);
     if (gas) a += st.acc * (0.75 + 1.05 * c.turbo + (p.th > 0.1 ? 0.9 * c.turbo : 0)) / (1 + u / 320);
     if (nitro && c.fuel > 0) { a += st.nitroA; c.fuel -= dt; }
-    c.v = Math.max(0, c.v + a * BIG * dt); c.s += c.v * dt;
+    c.v = Math.max(0, c.v + a * q0 * st.pace * dt); c.s += c.v * dt;
     const q = rampAt(ramp, c.s);
     c.x = q.x; c.y = q.y; c.pitch = q.th;
     return c.s >= ramp.L;
@@ -180,7 +182,7 @@
     } else c.pitch += (0 - c.pitch) * Math.min(1, 10 * dt);
   }
 
-  function newCar(st) { return { s: 8, v: 0, turbo: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, pitch: 0, w: 0, roll: 0, wr: 0, fuel: st.nitroT, crashed: false }; }
+  function newCar(st) { return { s: 8, v: 40 * (1 - st.pace), turbo: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, pitch: 0, w: 0, roll: 0, wr: 0, fuel: st.nitroT, crashed: false }; }
 
   // A very fast launch is flown as a blast: full speed off the lip, easing to nothing at the top. dy: climb, T: seconds.
   function launchClimb(vy) { if (vy < 220) return null; const dy = 2000 + 3.4 * (vy - 220); return { dy, T: 2 * dy / vy }; }

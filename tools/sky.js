@@ -1,0 +1,2 @@
+// The sky while coasting up or down past given heights: skyShots([[height, speed up], ...]) for sheet()
+window.skyShots = l => l.map(([y, vy]) => [y + 'm ' + (vy > 0 ? 'up' : 'down'), () => { toAir(); const g = GAME.g, c = GAME.c, s = 7; Object.assign(g, { blast: null, push: null, fuse: null, guestT: 3 }); c.vx = 90; for (let i = 0; i < s * 60; i++) { c.y = y - vy * (s - i / 60); c.vy = vy; GAME.frame(1 / 60, false); } GAME.frame(1 / 60); }]);

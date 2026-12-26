@@ -166,7 +166,7 @@
   // how: cross = in your way, touch it. chase = comes after you, roll to shake it off. stare = just watches. The strange ones (100,000 m and up) always keep their distance.
   // Ordinary visitors below 100,000 m. The strange ones live above it, the scariest highest up.
   const GUESTS = [
-    { k: 'hero', min: 400, max: 3000, how: 'hero', hello: 'Captain Zoom is here!', say: 'Captain Zoom gives you a push!' },
+    { k: 'hero', min: 5000, max: 16000, how: 'hero', hello: 'Captain Zoom is here!', say: 'Captain Zoom gives you a push!' },
     { k: 'pig', size: .75, min: 2000, max: 46000, how: 'cross', say: 'Pigs can fly!' },
     { k: 'dragon', size: .6, min: 46000, max: 69000, how: 'cross', say: 'Dragon toll paid', snd: 'growl' },
     { k: 'ufo', size: .55, min: 69000, max: 1e5, how: 'ufo', hello: 'Is that a UFO?', say: 'Beam me up!', snd: 'alien' },
