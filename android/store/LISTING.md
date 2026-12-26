@@ -29,7 +29,7 @@ BOMBS AWAY
 • Drop one under your own car and ride the blast up to 110,000 m
 
 BIG BOUNCES
-• The higher you fall from, the higher you bounce back
+• Fall from the edge of space and bounce back up at double speed
 • Land on a spring or a giant's head for an even bigger one
 • Smash crates, bounce off springs and knock giants over
 

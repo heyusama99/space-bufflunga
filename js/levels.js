@@ -1,5 +1,5 @@
-// The big places in the sky, one for every height. Each starts as a speck far above the car, grows while you climb,
-// fills the horizon when you arrive and sinks away below once you have climbed past it.
+// The big places in the sky, one for every height. Each hangs at its own fixed spot: small and far above at first,
+// growing as you climb, right beside you as you rise past it, then dropping away below.
 (function () {
   const T = THREE, { G, put, ringOf, halo, hazy, compact } = HEIGHTS.kit, LOW = matchMedia('(pointer: coarse)').matches, TAU = 6.2832;
   const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -103,23 +103,33 @@
   };
   const GLOW = { isles: ['#fff6d8', 0, .2], jelly: ['#9be0ff', 40, .35], dragon: ['#ff7a3a', 0, .3], saucer: ['#7dffc8', 30, .35], galaxy: ['#ffb08a', 0, .35], gold: ['#fff0b0', 60, .4], void: ['#a04bff', 0, .6], fallout: ['#9dff4a', 40, .35], hive: ['#ff4fd0', 60, .4], edge: ['#ff5a2a', 72, .5] };
 
-  let scene = null; const L = [];
-  function build(id) { // y is baked into the colours: bright on top, darker underneath, so shapes read from far away
-    const g = compact(put(new T.Group(), MAKE[id]())), root = new T.Group(); g.children.forEach(m => { const P = m.geometry.attributes.position, C = m.geometry.attributes.color; if (C && !m.material.isMeshBasicMaterial) for (let i = 0; i < P.count; i++) { const k = Math.min(1.15, Math.max(.5, .92 + P.getY(i) / 210)); C.setXYZ(i, C.getX(i) * k, C.getY(i) * k, C.getZ(i) * k); } m.castShadow = m.receiveShadow = false; m.material = hazy(m.material); m.frustumCulled = false; });
+  let scene = null; const L = [], mix = (a, b, t) => a + (b - a) * t;
+  function build(id) { // height is baked into the colours: bright on top, and the undersides you climb towards catch the level's own glow
+    const under = new T.Color((GLOW[id] || ['#ffffff'])[0]), g = compact(put(new T.Group(), MAKE[id]())), root = new T.Group(); g.children.forEach(m => { const P = m.geometry.attributes.position, C = m.geometry.attributes.color; if (C && !m.material.isMeshBasicMaterial) for (let i = 0; i < P.count; i++) { const y = P.getY(i), k = Math.min(1.15, Math.max(.85, .92 + y / 210)), t = under ? Math.min(.5, Math.max(0, -y / 130)) : 0; C.setXYZ(i, mix(C.getX(i) * k, under.r, t), mix(C.getY(i) * k, under.g, t), mix(C.getZ(i) * k, under.b, t)); } m.castShadow = m.receiveShadow = false; m.material = hazy(m.material); m.frustumCulled = false; });
     const h = GLOW[id]; if (h) { const s = halo(g, h[0], 430, h[2]); s.position.set(60, h[1], 0); s.renderOrder = -.2; } root.add(g); root.visible = false; scene.add(root); return root;
   }
-  const mix = (a, b, t) => a + (b - a) * t, U = 3.2; // U: world metres per model unit
-  // How a level looks from height y. up: how far above the horizon in radians, D: distance, k: 1 when you are there.
+  const U = 3.2, R = 104 * U; // U: world metres per model unit, R: how far the main island reaches
+  // Every level has a fixed place in the sky and is drawn in true perspective, so it never drifts off as you get there.
+  // Fast trips skip some places, so the ones you do pass each get a moment to themselves. on: shown on this trip, sz: metres of real height per metre on screen.
+  // The further from its neighbours, the bigger a place is. A place in sight never moves or grows for this; a far-off one may fade away.
+  const N = HEIGHTS.LAYERS.length, GAP = 2.4, on = Array(N).fill(true), sz = Array(N).fill(1), vis = Array(N).fill(1);
+  const size = (i, set) => { const l = HEIGHTS.LAYERS, y = l[i].y; let a = i - 1, b = i + 1; while (a >= 0 && !set[a]) a--; while (b < N && !set[b]) b++; return .11 * Math.sqrt((y - (a < 0 ? -500 : l[a].y)) * ((b < N ? l[b].y : 320000) - y)) / R; };
+  for (let i = 0; i < N; i++) sz[i] = size(i, on);
+  // when: seconds until each level goes by, null if this trip does not reach it. y: where you are now.
+  function plan(when, y) {
+    const seen = vis.map((q, i) => !!view(i, y)), near = seen.map((q, i) => q && on[i] && Math.abs(view(i, y).up) < 1200), want = when.map(() => true), kept = [];
+    when.map((t, i) => [t, i]).filter(q => q[0] != null).sort((a, b) => HEIGHTS.LAYERS[b[1]].y - HEIGHTS.LAYERS[a[1]].y).forEach(([t, i]) => { want[i] = near[i] || kept.every(k => Math.abs(k - t) >= GAP); if (want[i]) kept.push(t); });
+    for (let i = 0; i < N; i++) { on[i] = want[i]; if (!seen[i]) sz[i] = size(i, want); }
+  }
+  // Where a level is from height y. up: metres above you, out: metres ahead, k: 1 once it is in range. You climb to it along a slant, rise straight past its shore, and it falls away below.
   function view(i, y) {
-    const l = HEIGHTS.LAYERS, y1 = l[i].y, y0 = i ? l[i - 1].y : -500, y2 = l[i + 1] ? l[i + 1].y : 200000;
-    if (y < y1) { const a = (y - y0) / (y1 - y0); return a < 0 ? null : { up: mix(.31, .05, a * a), D: mix(7200, 1750, a), k: Math.min(1, a * 12), u: a < 1 ? (a - 1) : 0 }; }
-    const u = (y - y1) / (y2 - y1); return u > 1.35 ? null : { up: .05 - .66 * u, D: mix(1750, 2700, u), k: Math.min(1, (1.35 - u) * 5), u };
+    if (vis[i] < .02) return null; const up = (HEIGHTS.LAYERS[i].y - y) / sz[i], far = up > 0 ? 2900 : 3600, k = Math.min(1, (far - Math.abs(up)) / 500) * vis[i]; if (k <= 0) return null;
+    return { up, out: R * 1.35 + (up > 0 ? 1.25 : 1.1) * (Math.sqrt(up * up + 62500) - 250), k };
   }
   const init = (sc, todo) => { scene = sc; HEIGHTS.LAYERS.forEach((q, i) => todo.push(() => { L[i] = build(q.id); })); };
-  // The camera tips up on a fast climb and down in a fall. The level you are heading for tips with it, so it stays in sight all the way.
-  const fd = new T.Vector3(); function step(cam, t, y, camera, hide) {
-    const p = Math.asin(Math.max(-1, Math.min(1, camera.getWorldDirection(fd).y))) + .14;
-    L.forEach((r, i) => { const v = hide ? null : view(i, y); if (v) v.up += p * (p > 0 ? Math.max(0, 1 - Math.max(0, v.u) * 1.6) : v.u < 0 ? Math.max(0, 1 + v.u * 4) : 1 - v.u * .7); r.visible = !!v && v.k > 0; if (!r.visible) return; const az = -.3 + Math.sin(i * 2.1) * .07 + Math.sin(t * .05 + i) * .02, h = Math.cos(v.up) * v.D; r.position.set(cam.x + Math.cos(az) * h, cam.y + Math.sin(v.up) * v.D + Math.sin(t * .4 + i) * 3, cam.z + Math.sin(az) * h); r.scale.setScalar(U * v.k); r.rotation.y = -az + Math.sin(t * .06 + i) * .1; });
+  function step(cam, t, y, camera, hide) {
+    for (let i = 0; i < N; i++) vis[i] += ((on[i] ? 1 : 0) - vis[i]) * .12;
+    L.forEach((r, i) => { const v = hide ? null : view(i, y); r.visible = !!v; if (!v) return; const az = -.52 + Math.sin(i * 2.1) * .06; r.position.set(cam.x + Math.cos(az) * v.out, cam.y + v.up, cam.z + Math.sin(az) * v.out); r.scale.setScalar(U * v.k); r.rotation.y = -az + Math.sin(i * 1.7) * .1; });
   }
-  window.LEVELS = { init, step, view, MAKE, list: L, tube };
+  window.LEVELS = { init, step, view, plan, on, MAKE, list: L, tube };
 })();

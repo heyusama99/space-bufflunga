@@ -2,6 +2,7 @@
 // tools/bot.js plays these same rules in the browser to check the difficulty.
 (function (root) {
   const G = 14; // gravity, m/s²
+  const BIG = 3; // the ramp is this many times bigger than the plan below, and everything on it moves this much faster
 
   const GIANTS = [
     { id: 'cash',   name: 'Captain Cash',   h: 34,  x: 200,  line: 'He will give you a million coins. If you get past him.' },
@@ -44,7 +45,7 @@
     { k: 'flips', t: 'Do {n} flips', n: l => 2 + l }, { k: 'rolls', t: 'Do {n} barrel rolls', n: l => 2 + l },
     { k: 'rings', t: 'Fly through {n} speed rings', n: l => l < 4 ? 1 : 2 }, { k: 'smash', t: 'Smash {n} props', n: l => 2 + (l >> 1) },
     { k: 'coins', t: 'Grab {n} coins', n: l => 25 + l * 7 }, { k: 'perfect', t: 'Nail a perfect launch', n: () => 1 },
-    { k: 'air', t: 'Stay airborne for {n} seconds', n: l => 9 + l * 3 }, { k: 'top', t: 'Hit {n} km/h', n: l => 300 + l * 70 },
+    { k: 'air', t: 'Stay airborne for {n} seconds', n: l => 9 + l * 3 }, { k: 'top', t: 'Hit {n} km/h', n: l => 500 + l * 250 },
     { k: 'pads', t: 'Hit all 3 boost pads', n: () => 3 }, { k: 'clean', t: 'Make a clean landing', n: () => 1 },
     { k: 'chain', t: 'Build a stunt chain of {n}', n: l => 4 + (l >> 1) },
     { k: 'springs', t: 'Bounce on {n} springs', n: l => 2 + (l >> 2) }, { k: 'meet', t: 'Meet {n} sky visitors', n: l => l < 5 ? 1 : 2 }, { k: 'ko', t: 'Knock down {n} giants', n: l => l < 4 ? 1 : 2 }, { k: 'meteor', t: 'Go full meteor {n} times', n: l => l < 4 ? 1 : 2 }, { k: 'gift', t: 'Open {n} mystery gifts', n: l => l < 3 ? 1 : 2 }, { k: 'back', t: 'Bat a throw back at a giant', n: () => 1, need: 2 }, { k: 'moon', t: 'Bounce off the Moon', n: () => 1, need: 5 }, { k: 'high', t: 'Climb {n} m high', n: l => Math.round(4 * Math.pow(1.7, l)) * 100 }, { k: 'mega', t: 'Ride {n} sky boosters', n: l => l < 4 ? 1 : 2 }, { k: 'mo', t: 'Reach momentum {n}', n: l => Math.min(9, 4 + (l >> 1)) }, { k: 'power', t: 'Grab {n} power-ups', n: l => l < 3 ? 1 : 2 }, { k: 'head', t: 'Bounce off a giant\'s head', n: () => 1 },
@@ -66,12 +67,12 @@
     { id: 'sky', name: 'Sky pass', t: 'One more climb up the boosters.', c: '#5b7bff', need: 3 }, { id: 'glass', name: 'Glass cannon', t: 'Launch 25% faster, but coins pay half.', c: '#ff3fa4', need: 3 },
   ];
   const newSave = () => ({ v: 1, coins: 0, cleared: 0, best: 0, high: 0, runs: 0, car: 'hatch', owned: ['hatch'],
-    up: { engine: 0, ramp: 0, nitro: 0, wings: 0, armor: 0, magnet: 0 }, mute: false, seen: 0, missions: [], paint: {}, glow: 1, bombs: { big: 1, nuke: 0, mega: 0, tsar: 0 }, found: 0 }); // everyone starts with one free Big Bomb
+    up: { engine: 0, ramp: 0, nitro: 0, wings: 0, armor: 0, magnet: 0 }, mute: false, music: false, seen: 0, missions: [], paint: {}, glow: 1, bombs: { big: 1, nuke: 0, mega: 0, tsar: 0 }, found: 0 }); // everyone starts with one free Big Bomb
 
   function stats(s) {
     const c = CARS.find(k => k.id === s.car) || CARS[0], u = s.up;
     return {
-      car: c,
+      car: c, kick: 1 + 2.34 * CARS.indexOf(c) / (CARS.length - 1), // extra shove at the lip: with BIG this makes 3x for the first car and 10x for the fastest
       H: 46 + u.ramp * 13,
       acc: (3.4 + u.engine * 2) * c.power,
       nitroT: 0.6 + u.nitro * 0.18,
@@ -102,8 +103,8 @@
     }
     pts.push({ x, y, th: up, s });
     const ox = x, oy = y - lip;
-    for (const p of pts) { p.x -= ox; p.y -= oy; }
-    return { pts, L: s, lip, H, up, x0: pts[0].x };
+    for (const p of pts) { p.x = (p.x - ox) * BIG; p.y = (p.y - oy) * BIG; p.s *= BIG; }
+    return { pts, L: s * BIG, lip: lip * BIG, H: H * BIG, up, x0: pts[0].x };
   }
   function rampAt(r, s) {
     const p = r.pts; let lo = 0, hi = p.length - 1;
@@ -115,13 +116,13 @@
 
   // c: car state {s,v,x,y,z,vx,vy,vz,pitch,w,fuel}
   function stepRamp(c, st, ramp, gas, nitro, dt) {
-    const p = rampAt(ramp, c.s);
-    let a = -G * Math.sin(p.th) - st.drag * c.v * c.v - 0.4;
+    const p = rampAt(ramp, c.s), u = c.v / BIG;
+    let a = -G * Math.sin(p.th) - st.drag * u * u - 0.4;
     // Turbo spools up while you stay on the gas, and punches hardest on the climb.
     c.turbo = gas ? Math.min(1, c.turbo + dt / 3.4) : Math.max(0, c.turbo - dt * 1.6);
-    if (gas) a += st.acc * (0.75 + 1.05 * c.turbo + (p.th > 0.1 ? 0.9 * c.turbo : 0)) / (1 + c.v / 320);
+    if (gas) a += st.acc * (0.75 + 1.05 * c.turbo + (p.th > 0.1 ? 0.9 * c.turbo : 0)) / (1 + u / 320);
     if (nitro && c.fuel > 0) { a += st.nitroA; c.fuel -= dt; }
-    c.v = Math.max(0, c.v + a * dt); c.s += c.v * dt;
+    c.v = Math.max(0, c.v + a * BIG * dt); c.s += c.v * dt;
     const q = rampAt(ramp, c.s);
     c.x = q.x; c.y = q.y; c.pitch = q.th;
     return c.s >= ramp.L;
@@ -181,12 +182,16 @@
 
   function newCar(st) { return { s: 8, v: 0, turbo: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, pitch: 0, w: 0, roll: 0, wr: 0, fuel: st.nitroT, crashed: false }; }
 
+  // A very fast launch is flown as a blast: full speed off the lip, easing to nothing at the top. dy: climb, T: seconds.
+  function launchClimb(vy) { if (vy < 220) return null; const dy = 2000 + 3.4 * (vy - 220); return { dy, T: 2 * dy / vy }; }
+
   // Flight path with no help from the player; used to lay coins where you will really be.
   function predict(save, mul, nitro) {
     const st = stats(save), ramp = buildRamp(st.H), c = newCar(st), dt = 1 / 60, path = [];
     let n = 0; while (!stepRamp(c, st, ramp, true, false, dt) && n++ < 6000);
-    c.v *= mul; c.vx = c.v * Math.cos(ramp.up); c.vy = c.v * Math.sin(ramp.up);
-    const v0 = c.v; n = 0;
+    c.v *= mul * st.kick; c.vx = c.v * Math.cos(ramp.up); c.vy = c.v * Math.sin(ramp.up);
+    const v0 = c.v, up = launchClimb(c.vy); n = 0; c.y = ramp.lip;
+    if (up) for (let t = 0; t < up.T; t += dt) { c.vy = 2 * up.dy / up.T * (1 - t / up.T); c.vx += (90 - c.vx) * .45 * dt; c.x += c.vx * dt; c.y += c.vy * dt; path.push({ x: c.x, y: c.y, vx: c.vx, vy: c.vy }); }
     while (c.y > 0 && n++ < 6000) { stepAir(c, st, 0, nitro, dt); path.push({ x: c.x, y: c.y, vx: c.vx, vy: c.vy }); }
     return { path, v0, range: c.x, ramp, st };
   }
@@ -199,6 +204,6 @@
     again: i => 10 + i * 20,
   };
 
-  const api = { CARDS, MISSIONS, fillMissions, missionText, G, GIANTS, CARS, UPGRADES, MAX, cost, newSave, stats, buildRamp, rampAt, stepRamp, stepAir, touchGround, stepGround, newCar, predict, judge, TIMING, wrap, pay };
+  const api = { BIG, launchClimb, CARDS, MISSIONS, fillMissions, missionText, G, GIANTS, CARS, UPGRADES, MAX, cost, newSave, stats, buildRamp, rampAt, stepRamp, stepAir, touchGround, stepGround, newCar, predict, judge, TIMING, wrap, pay };
   if (typeof module !== 'undefined') module.exports = api; else root.CORE = api;
 })(this);

@@ -1,4 +1,4 @@
-// Eleven worlds stacked on top of each other, from the first clouds to 100,000 m, where the strange beings start:
+// Eleven worlds stacked on top of each other, from 5,000 m to 285,000 m, with strange beings from 100,000 m up:
 // small far-off scenery (the big places are in levels.js), the beings who live there, warp holes, bombs and the mushroom cloud.
 (function () {
   const T = THREE, { mat, glow, compact, glowTex } = MODELS, LOW = matchMedia('(pointer: coarse)').matches;
@@ -24,17 +24,17 @@
 
   // ---------- the layers. bed: looped ambience, gift: coins for finding it the first time ever
   const LAYERS = [
-    { id: 'isles', y: 400, name: 'Sky Isles', bed: 'a_isles', gift: 100 },
-    { id: 'jelly', y: 1500, name: 'Jelly Sea', bed: 'a_jelly', gift: 200 },
-    { id: 'dragon', y: 3200, name: 'Dragon Heights', bed: 'a_dragon', gift: 350 },
-    { id: 'saucer', y: 6000, name: 'Saucer Alley', bed: 'a_saucer', gift: 600 },
-    { id: 'galaxy', y: 10000, name: 'The Galaxy', bed: 'space', gift: 900 },
-    { id: 'gold', y: 16000, name: 'Golden Ruins', bed: 'a_gold', gift: 1400, perk: 'Double coins up here' },
-    { id: 'white', y: 27000, name: 'The White Nothing', bed: 'a_white', gift: 2000 },
-    { id: 'void', y: 40000, name: 'The Void', bed: 'a_void', gift: 3000 },
-    { id: 'fallout', y: 57000, name: 'Fallout Zone', bed: 'a_fallout', gift: 4500, perk: 'Radiation refills nitro' },
-    { id: 'hive', y: 77000, name: 'The Hive', bed: 'a_hive', gift: 6500 },
-    { id: 'edge', y: 100000, name: 'The Edge of Everything', bed: 'a_edge', gift: 10000 },
+    { id: 'isles', y: 5000, name: 'Sky Isles', bed: 'a_isles', gift: 100 },
+    { id: 'jelly', y: 20000, name: 'Jelly Sea', bed: 'a_jelly', gift: 200 },
+    { id: 'dragon', y: 42000, name: 'Dragon Heights', bed: 'a_dragon', gift: 350 },
+    { id: 'saucer', y: 67000, name: 'Saucer Alley', bed: 'a_saucer', gift: 600 },
+    { id: 'galaxy', y: 94000, name: 'The Galaxy', bed: 'space', gift: 900 },
+    { id: 'gold', y: 123000, name: 'Golden Ruins', bed: 'a_gold', gift: 1400, perk: 'Double coins up here' },
+    { id: 'white', y: 153000, name: 'The White Nothing', bed: 'a_white', gift: 2000 },
+    { id: 'void', y: 185000, name: 'The Void', bed: 'a_void', gift: 3000 },
+    { id: 'fallout', y: 218000, name: 'Fallout Zone', bed: 'a_fallout', gift: 4500, perk: 'Radiation refills nitro' },
+    { id: 'hive', y: 251000, name: 'The Hive', bed: 'a_hive', gift: 6500 },
+    { id: 'edge', y: 285000, name: 'The Edge of Everything', bed: 'a_edge', gift: 10000 },
   ];
   const at = y => { let i = LAYERS.length - 1; while (i >= 0 && y < LAYERS[i].y) i--; return i; };
 
@@ -166,11 +166,11 @@
   // how: cross = in your way, touch it. chase = comes after you, roll to shake it off. stare = just watches. The strange ones (100,000 m and up) always keep their distance.
   // Ordinary visitors below 100,000 m. The strange ones live above it, the scariest highest up.
   const GUESTS = [
-    { k: 'hero', min: 400, max: 1500, how: 'hero', hello: 'Captain Zoom is here!', say: 'Captain Zoom gives you a push!' },
-    { k: 'pig', size: .75, min: 1500, max: 3200, how: 'cross', say: 'Pigs can fly!' },
-    { k: 'dragon', size: .6, min: 3200, max: 6000, how: 'cross', say: 'Dragon toll paid', snd: 'growl' },
-    { k: 'ufo', size: .55, min: 6000, max: 1e5, how: 'ufo', hello: 'Is that a UFO?', say: 'Beam me up!', snd: 'alien' },
-    { k: 'astro', size: .7, min: 10000, max: 1e5, how: 'cross', say: 'Lost astronaut high five!' },
+    { k: 'hero', min: 400, max: 3000, how: 'hero', hello: 'Captain Zoom is here!', say: 'Captain Zoom gives you a push!' },
+    { k: 'pig', size: .75, min: 2000, max: 42000, how: 'cross', say: 'Pigs can fly!' },
+    { k: 'dragon', size: .6, min: 42000, max: 67000, how: 'cross', say: 'Dragon toll paid', snd: 'growl' },
+    { k: 'ufo', size: .55, min: 67000, max: 1e5, how: 'ufo', hello: 'Is that a UFO?', say: 'Beam me up!', snd: 'alien' },
+    { k: 'astro', size: .7, min: 80000, max: 1e5, how: 'cross', say: 'Lost astronaut high five!' },
     { k: 'whale', min: 1e5, max: 1e9, how: 'cross', hello: 'A whale with a garden!', say: 'Bounced off a sky whale', snd: 'whale' },
     { k: 'jelly', min: 1e5, max: 1e9, how: 'cross', hello: 'Giant jellyfish!', say: 'Jelly bounce!', snd: 'whale' },
     { k: 'moth', min: 1e5, max: 1e9, how: 'cross', hello: 'Moon moth!', say: 'Moth dust!', snd: 'flutter' },

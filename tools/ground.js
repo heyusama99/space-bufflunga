@@ -1,0 +1,2 @@
+// The ground from many heights: groundShots() for sheet()
+window.groundShots = (ys, xs) => ys.flatMap(y => xs.map(([x, v]) => [y + 'm x' + x + (v ? ' fall' : ''), () => { toAir(); Object.assign(GAME.g, { holed: 2, mooned: true, climbs: 99, guestT: 1e9 }); for (let i = 0; i < 50; i++) { Object.assign(GAME.g, { blast: null, guestT: 1e9 }); GAME.c.x = x; GAME.c.y = y; GAME.c.vy = v; GAME.c.vx = 80; GAME.frame(1 / 60, false); } GAME.frame(1 / 60); }]));

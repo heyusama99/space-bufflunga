@@ -16,7 +16,7 @@
     if (on) { real = save; save = JSON.parse(JSON.stringify(real)); save.owned = C.CARS.map(k => k.id); if (view) save.car = view; } else endTrial();
   }
   function startTrial(id) { if (!real) real = save; save = JSON.parse(JSON.stringify(real)); save.car = id; for (const k in save.up) save.up[k] = Math.max(8, save.up[k]); }
-  function endTrial() { if (real && !sandbox) { real.mute = save.mute; save = real; real = null; } }
+  function endTrial() { if (real && !sandbox) { real.mute = save.mute; real.music = save.music; save = real; real = null; } }
   const store = () => { if (real) return; try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
 
   const W = WORLD.create($('c')), cam = W.cam, LANE = W.LANE;
@@ -130,7 +130,7 @@
   // Full bar: the car turns into a meteor. Nothing can stop it, and it blasts off again whenever it lands.
   function meteor() {
     g.meteor = g.metLen = g.card === 'fire' ? 13 : 6.5; g.metCool = g.metLen + 14; stat('meteor'); c.crashed = false; if (mode === 'ground') { mode = 'air'; g.landed = false; c.vy = 0; }
-    c.vx = Math.max(c.vx * 1.15, 60); c.vy = Math.max(c.vy, 0) + 24 + st.spring * .25; g.flip = g.roll = 0; bonus(60 + zi() * 25, 'METEOR MODE', true); SND.meteor(); flash(.6); bump(2); vib([40, 30, 90]); W.fx.burst(c.x, c.y, c.z, ['#ff6a13', '#ffd21f', '#ff3fa4'], 60, c.vx, 1.4);
+    c.vx = Math.max(c.vx * 1.15, 60); if (c.vy > -200) c.vy = Math.max(c.vy, 0) + 24 + st.spring * .25; g.flip = g.roll = 0; bonus(60 + zi() * 25, 'METEOR MODE', true); SND.meteor(); flash(.6); bump(2); vib([40, 30, 90]); W.fx.burst(c.x, c.y, c.z, ['#ff6a13', '#ffd21f', '#ff3fa4'], 60, c.vx, 1.4);
   }
   function crater() { // meteor meets road
     const fall = -c.vy; regrip(); c.y = .2; c.pitch = c.roll = c.w = 0; climb(Math.max(60, (g.top || 0) * .55)); g.flip = g.roll = g.maxY = 0; let n = 0; for (const p of props) if (!p.dead && !p.d.air && !p.d.flat && Math.hypot(p.x - c.x, p.z - c.z) < 45) { p.dead = true; n++; smashed(p, 60); }
@@ -138,8 +138,8 @@
   }
   // ---------- mystery gifts
   const GIFTS = [
-    ['Giant car!', () => { g.big = 9; }], ['Pocket-size car!', () => { g.tiny = 9; c.vy = Math.max(c.vy, 0) + 20; }], ['Free rocket!', () => { g.rockets++; }], ['Nitro refill!', () => { c.fuel = st.nitroT; }],
-    ['Surprise rocket!', () => { const F = .35 + .5 * g.lv; c.vy = Math.max(c.vy, 8); if (mode === 'ground') { mode = 'air'; g.landed = false; } g.push = { t: 1.3, x: 25 * F, y: 60 * F, c: '#ff6a13' }; }],
+    ['Giant car!', () => { g.big = 9; }], ['Pocket-size car!', () => { g.tiny = 9; if (c.vy > -200) c.vy = Math.max(c.vy, 0) + 20; }], ['Free rocket!', () => { g.rockets++; }], ['Nitro refill!', () => { c.fuel = st.nitroT; }],
+    ['Surprise rocket!', () => { if (c.vy < -200) { g.rockets++; return; } const F = .35 + .5 * g.lv; c.vy = Math.max(c.vy, 8); if (mode === 'ground') { mode = 'air'; g.landed = false; } g.push = { t: 1.3, x: 25 * F, y: 60 * F, c: '#ff6a13' }; }],
     ['Free bomb!', () => { save.bombs.big = stock('big') + 1; store(); bombBar(); }], ['Coin shower!', () => { g.dbl = Math.max(g.dbl, 8); for (let i = 0; i < 48; i++) { const t = .5 + i * .035; coin(c.x + c.vx * t, Math.max(2, c.y + c.vy * t - .5 * C.G * t * t + Math.sin(i * .8) * 4), clamp(c.z + Math.cos(i * .8) * 5, -13, 13)); } }], ['Meteor in a box!', () => { if (g.meteor > 0) g.meteor = g.metLen; else meteor(); }],
   ];
   function openGift(p, i) { const q = GIFTS[i == null ? Math.floor(Math.random() * GIFTS.length) : i]; if (p) { p.m.visible = false; W.fx.confetti(p.x, p.y, p.z, c.vx); } stat('gift'); addMo(.6); SND.gift(); vib(30); pop(q[0], true); q[1](); }
@@ -194,18 +194,18 @@
   const stat = (k, n) => { g.s[k] = (g.s[k] || 0) + (n || 1); }, top = (k, v) => { g.s[k] = Math.max(g.s[k] || 0, v); };
   function checkMissions() { for (const m of save.missions) if (!g.done[m.k] && (g.s[m.k] || 0) >= m.n) { g.done[m.k] = true; pop('Mission done  +' + fmt(m.pay), true); SND.mission(); W.fx.confetti(c.x + 6, c.y + 3, c.z, c.vx || c.v); } }
   // Launch so the car rises about H metres. Beyond 2.5 km the rise is flown by blastOff, so it takes seconds and not minutes.
-  function climb(H) { H = soft(Math.max(0, H)); c.climb = true; g.top = 0; g.blast = null; if (H > 2500) blastOff(H); else c.vy = Math.sqrt(2 * C.G * H); }
+  function climb(H) { H = soft(Math.max(0, H)); c.climb = true; g.top = 0; g.blast = null; g.swoop = .8; if (H > 2500) blastOff(H); else c.vy = Math.sqrt(2 * C.G * H); }
   const riseTime = H => 7.5 * Math.pow(H / 1000, .14);
   function blastOff(dy, T, wait) { dy = Math.min(dy, Math.max(dy * .2, 300000 - c.y)); T = T || riseTime(dy); g.push = null; g.fallT = 0; g.blast = { t: -(wait || 0), T, dy, top: c.y + dy }; c.vy = wait ? 60 : 2 * dy / T; c.climb = true; if (mode === 'ground') { mode = 'air'; g.landed = false; g.maxY = 0; } g.guestT = Math.max(g.guestT, 1.5); }
   // Inside a warp hole height and distance grow exponentially: slow for a second, then the numbers run away.
   function warping(b, dt) {
     b.t += dt; const s = clamp(b.t / b.T, 0, 1), k = Math.pow(s, 1.25), R = Math.log(b.to / b.y0); c.y = b.y0 * Math.exp(R * k); c.vy = c.y * R * 1.25 * Math.pow(s, .25) / b.T; g.far = b.far0 + b.far * (Math.exp(9 * k) - 1) / (Math.exp(9) - 1); c.vx += (90 - c.vx) * Math.min(1, 2 * dt); g.flame = .2; g.kick = .6; bump(.25 + .4 * s); c.crashed = false;
     const n = Math.floor(k * 30); if (n !== b.n) { b.n = n; SND.surge(Math.min(12, n / 2.5)); if (n % 3 === 0) vib(12); }
-    if (s >= 1) { g.blast = null; c.vy = 330; g.top = c.y; g.holeT = 9; g.guestT = 2.5; flash(1); bump(2); SND.boom(); SND.perfect(); vib([80, 40, 200]); W.fx.confetti(c.x + 8, c.y, c.z, c.vx); pop(fmt(c.y) + ' m up!', true); }
+    if (s >= 1) { g.blast = null; c.vy = 330; g.top = c.y; g.holeT = 9; g.guestT = 2.5; flash(1); bump(2); SND.boom(); SND.perfect(); vib([80, 40, 200]); W.fx.confetti(c.x + 8, c.y, c.z, c.vx); pop(fmt(c.y) + ' m!', true); }
   }
   function rising(dt) { if (g.blast.warp) return warping(g.blast, dt); // steady deceleration from a huge launch speed to nothing at the top
     const b = g.blast; b.t += dt; if (b.t < 0) { c.vy = b.v || 60; } else if (b.t >= b.T) { g.blast = null; g.top = c.y; c.vy = 0; } else { if (g.nit) { const k = 1 + (.14 + .1 * g.lv) * dt; if (c.y + b.dy < 300000) b.dy *= k; } c.vy = 2 * b.dy / b.T * (1 - b.t / b.T); b.top = c.y + c.vy * (b.T - b.t) / 2; } // nitro stretches the climb
-    c.vx += (90 - c.vx) * Math.min(1, 2 * dt); g.flame = .2; g.kick = Math.max(g.kick || 0, .5); if (b.t < 1.5) bump(.5);
+    c.vx += (90 - c.vx) * Math.min(1, (b.ease || 2) * dt); g.flame = .2; g.kick = Math.max(g.kick || 0, .5); if (b.t < 1.5) bump(.5);
   }
 
   // ---------- bombs: drop one, half a second of fuse, then hold on
@@ -239,19 +239,43 @@
     const i = p.d.hole - 1, h = HEIGHTS.HOLES[i]; p.m.visible = false; g.hole = null; g.holed = i + 1; g.wt = 0; g.holeT = 1.2; g.tunI = i; c.crashed = false; c.pitch = c.roll = c.w = 0; c.fuel = st.nitroT; blastOff(Math.max(4000, h.to - c.y), h.T); Object.assign(g.blast, { warp: true, y0: Math.max(100, c.y), to: Math.max(h.to, c.y * 1.5), far: h.far, far0: g.far || 0, n: 0 }); g.tunS = 0; g.bonusT = (g.bonusT || 0) + 5; stat('warp'); addMo(2); bonus(150 + i * 600, h.name, true); SND.warp(i); flash(.8); bump(2); vib([30, 20, 30, 20, 120]);
   }
   // ---------- the layers of the sky: a name, a present the first time, and sometimes a perk
+  // Tell the sky which places this trip will pass, and when: once for every climb, once for every fall.
+  function trip() {
+    const b = g.blast, k = b ? (b.t < 0 ? g.trip : b) : c.vy < 0 && !g.push ? 'fall' : g.trip || 'start'; if (k === g.trip || (b && b.warp)) return; const was = g.trip; g.trip = k; if (k === 'fall' && was === 'start') return;
+    const Y = HEIGHTS.LAYERS.map(l => l.y), H = Math.max(1, c.y); // seconds to each place
+    LEVELS.plan(Y.map(y => k === 'start' ? null : k === 'fall' ? (y < H ? 27 * Math.pow(H / 3e5, .15) * Math.sqrt((H - y) / H) : null) : y > c.y && y < b.top ? b.T * (1 - Math.sqrt(clamp((b.top - y) / Math.max(1, b.top - c.y), 0, 1))) : null), k === 'start' ? -1e9 : c.y);
+  }
   function layers(dt) {
-    if (g.blast && g.blast.warp) return; const i = HEIGHTS.at(c.y); if (i !== g.layer) {
-      const up = i > g.layer; g.layer = i; if (up && i > g.layerTop) { const L = HEIGHTS.LAYERS[i], fresh = !real && i >= (save.found || 0); g.layerTop = i; if (c.y < 16000 || c.y >= 1e5) g.guestT = Math.min(g.guestT, g.blast ? .5 : 1.2); chip('layer', 'top', L.name, 2.2, { small: fresh ? 'New world  +' + fmt(L.gift) : L.perk || fmt(L.y) + ' m' }); if (fresh) { for (let j = save.found || 0; j <= i; j++) g.trick += HEIGHTS.LAYERS[j].gift; save.found = i + 1; store(); SND.mission(); } else SND.good(); addMo(.5); } }
+    if (g.blast && g.blast.warp) return; const i = HEIGHTS.at(c.y); if (i !== g.layer && !(i > g.layerTop && !LEVELS.on[i])) {
+      const up = i > g.layer; g.layer = i; if (up && i > g.layerTop) { const L = HEIGHTS.LAYERS[i], fresh = !real && i >= (save.found || 0); g.layerTop = i; if (c.y < 60000 || c.y >= 1e5) g.guestT = Math.min(g.guestT, g.blast ? .5 : 1.2); chip('layer', 'top', L.name, 2.2, { small: fresh ? 'New world  +' + fmt(L.gift) : L.perk || fmt(L.y) + ' m' }); if (fresh) { for (let j = save.found || 0; j <= i; j++) g.trick += HEIGHTS.LAYERS[j].gift; save.found = i + 1; store(); SND.mission(); } else SND.good(); addMo(.5); } }
     if (i < 0 || c.crashed) return; const id = HEIGHTS.LAYERS[i].id; if (id === 'gold') g.dbl = Math.max(g.dbl, .3); if (id === 'fallout' && !spent()) c.fuel = Math.min(st.nitroT, c.fuel + st.nitroT * .22 * dt);
   }
   // A long fall stores energy: the road throws the car back up much faster than it came down.
   // Every bounce is weaker than the one before, so a run still ends. The Springs upgrade makes them all higher.
   const stored = k => (g.top || 0) * k * (1 + save.up.armor * .03) * Math.pow(.66, g.bn || 0);
+  // A fall from a huge height can never wreck the car: it goes back up at twice the fastest speed it fell at.
+  // The first one climbs half as high again as the fall. After that gravity wins sooner each time, so the run still ends.
+  const HUGE = 3000, isHuge = () => (g.top || 0) >= HUGE && g.vFall > 150;
+  function slingshot(floor) {
+    const top = g.top, v = g.vFall * 2, i = g.slings = (g.slings || 0) + 1, dy = Math.min(top * [1.5, .4, .15][Math.min(2, i - 1)], 300000 - c.y); let n = 0;
+    if (c.y < 60) for (const p of props) if (!p.dead && !p.d.air && !p.d.flat && Math.hypot(p.x - c.x, p.z - c.z) < 60) { p.dead = true; n++; smashed(p, 60); }
+    regrip(); c.y = Math.max(floor || .2, c.y); c.crashed = false; c.pitch = c.roll = c.w = 0; c.vx = Math.max(c.vx, 45); mode = 'air'; g.landed = false; g.auto = null; g.flip = g.roll = g.maxY = g.top = g.vFall = g.bn = 0;
+    g.swoop = .8; blastOff(dy, 2 * dy / v); if (i < 2) c.fuel = st.nitroT; stat('slings'); addMo(2); bonus(80 + zi() * 20 + n * 8, 'Speed x2!', true); SND.boing(); SND.boom(); bump(1.15); flash(.45); vib([60, 30, 160]); W.fx.confetti(c.x + 6, c.y + 3, c.z, c.vx);
+    for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283; W.fx.puff(c.x + Math.cos(a) * 7, c.y + .8, c.z + Math.sin(a) * 7, i % 2 ? '#ffd24a' : '#ddd6c8', 1, 3, 22); }
+    return true;
+  }
+  // Hard falls fly themselves for the last second: roll and flips straighten out, the nose dives, then lifts just before the
+  // wheels touch. After the bounce the nose swoops up into the climb. Returns true while it has the wheel.
+  function swoop(dt) {
+    const left = c.vy < -45 && !g.blast && (!c.crashed || isHuge()) ? (c.y - 1) / -c.vy : 9, down = left < 1.1; g.swoop = Math.max(0, (g.swoop || 0) - dt); if (!down && !(g.swoop > 0 && c.vy > 0 && !c.crashed)) return false;
+    const near = left < .22, to = down ? (near ? -.06 : -.92) : Math.min(.95, Math.atan2(c.vy, Math.max(1, c.vx)) * .8), k = 1 - Math.exp(-(down ? near ? 24 : 8 : 7) * dt), turn = 6.2832 * Math.round(c.roll / 6.2832);
+    c.pitch += C.wrap(to - c.pitch) * k; c.roll += (turn - c.roll) * (1 - Math.exp(-9 * dt)); c.w = c.wr = 0; g.auto = null; g.flip = g.roll = 0; return true;
+  }
   function rebound(hit) {
     const H = stored(.55); if (hit < 30 || H < 25) return false; g.bn = (g.bn || 0) + 1; let n = 0;
     if (hit > 60) for (const p of props) if (!p.dead && !p.d.air && !p.d.flat && Math.hypot(p.x - c.x, p.z - c.z) < 34) { p.dead = true; n++; smashed(p, 40); }
     climb(H); c.y = .2; c.pitch = c.roll = c.w = 0; mode = 'air'; g.landed = false; g.flip = g.roll = g.maxY = 0; c.vx = Math.max(c.vx, 30);
-    bonus(15 + zi() * 8 + n * 8, n ? `Bounce! ${n} smashed` : 'Bounce!', n > 2); SND.boing(); SND.boom(); bump(1.6); flash(.3); vib(60); addMo(.8); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; W.fx.puff(c.x + Math.cos(a) * 4, .8, c.z + Math.sin(a) * 4, '#ddd6c8', 1, 1.6, 14); }
+    bonus(15 + zi() * 8 + n * 8, n ? `Bounce! ${n} smashed` : 'Bounce!', n > 2); SND.boing(); SND.boom(); bump(1); flash(.3); vib(60); addMo(.8); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; W.fx.puff(c.x + Math.cos(a) * 4, .8, c.z + Math.sin(a) * 4, '#ddd6c8', 1, 1.6, 14); }
     return true;
   }
   // Rocket: a short, hard shove upwards. A few per run, more with better upgrades.
@@ -281,14 +305,14 @@
     if (mode === 'air') applyBoost();
   }
   function applyBoost() {
-    const m = g.mul; g.mul = 0; c.vx *= m; c.vy *= m; const p = g.word === 'PERFECT';
+    const m = g.mul; g.mul = 0; c.vx *= m; c.vy *= m; if (g.blast) g.blast.dy *= m; const p = g.word === 'PERFECT';
     pop(p ? 'Perfect launch!' : g.word === 'GREAT' ? 'Great launch' : 'Good launch', p); addMo(p ? 1.5 : .6); if (p) { stat('perfect'); g.bank += 25 + save.cleared * 20; flash(.7); SND.perfect(); W.fx.confetti(c.x, c.y, c.z, c.vx * .5); } else SND.good();
     g.flame = .5; bump(p ? 1 : .5);
   }
   function launch() {
-    if (deal === 'glass') c.v *= 1.25; if (deal === 'hot') g.mo = Math.max(2.5, g.moMax * .7); vib(80);
+    c.v *= st.kick * (deal === 'glass' ? 1.25 : 1); if (deal === 'hot') g.mo = Math.max(2.5, g.moMax * .7); vib(80);
     mode = 'air'; g.top = 0; c.climb = false; c.vx = c.v * Math.cos(ramp.up); c.vy = c.v * Math.sin(ramp.up); c.x = 0; c.y = ramp.lip; c.w = 0; fresh = {}; g.lipT = .1; g.flame = .5; g.lip = .55; SND.blast(); bump(1.1);
-    if (g.mul) applyBoost(); if (g.judged) W.fx.puff(c.x, c.y, c.z, '#ffffff', 6, .8, 9);
+    if (g.mul) applyBoost(); const up = C.launchClimb(c.vy); if (up) { blastOff(up.dy, up.T); g.blast.ease = .45; g.kick = 2; flash(.4); bump(1.3); W.fx.puff(c.x - 4, c.y, c.z, '#ff6a13', 18, 3, 40); } if (g.judged) W.fx.puff(c.x, c.y, c.z, '#ffffff', 6, .8, 9);
   }
   function endRun() {
     if (mode === 'done' || mode === 'home') return; mode = 'done'; g.endAt = performance.now(); SND.engine(false, 0);
@@ -344,6 +368,7 @@
       if (Math.abs(dx) > u * 7) return;
       const h = g.ghost > 0 || q.fall ? null : hitTest(q, c.x, c.y + 1.3, c.z); if (!h) return;
       if (c.vy < -25 && c.y > q.def.h * .72 && !c.crashed && !(g.meteor > 0)) { // falling onto a giant's head: it works like a trampoline
+        if (isHuge()) { g.ghost = .6; q.bonk(); stat('head'); slingshot(q.def.h + 2); return; }
         const H = Math.max(stored(.6), q.def.h * .5); g.bn = (g.bn || 0) + 1; c.y = Math.max(c.y, q.def.h + 2); climb(H); mode = 'air'; g.flip = g.roll = 0; c.pitch = c.roll = c.w = 0; c.vx = Math.max(c.vx, 45) * 1.08; g.ghost = .6; q.bonk(); stat('head'); bonus(60 + i * 50, 'Head bounce!', true); SND.boing(); SND.boom(); bump(1.5); flash(.4); W.fx.confetti(c.x, c.y, c.z, c.vx); return;
       }
       const v = Math.hypot(c.vx, c.vy); c.x += h.nx * h.d * (v < 14 ? 1 : 0);
@@ -433,13 +458,13 @@
     if (mode === 'ramp') {
       if (!g.went && c.v > 4) { g.went = true; SND.voice('go'); }
       const nit = k.n && c.v > 3; const done = C.stepRamp(c, st, ramp, k.gas || touch, nit, dt); g.nit = nit && c.fuel > 0;
-      c.vz += ((c.v > 2 ? steer * 13 : 0) - c.vz) * Math.min(1, 9 * dt); c.z = clamp(c.z + c.vz * dt, -7.4, 7.4);
-      for (const p of pads) if (!p.used && Math.abs(p.s - c.s) < 2.4 && Math.abs(p.z - c.z) < 3.6) { p.used = true; stat('pads'); c.v += 2.5 + c.v * .035; SND.ring(); g.flame = .4; pop('Boost!'); W.fx.puff(c.x, c.y + 1, c.z, '#59f0ff', 6, .45, 7); }
+      c.vz += ((c.v > 2 ? steer * 13 : 0) - c.vz) * Math.min(1, 9 * dt); c.z = clamp(c.z + c.vz * dt, -11.2, 11.2);
+      for (const p of pads) if (!p.used && Math.abs(p.s - c.s) < 2.4 && Math.abs(p.z - c.z) < 3.6) { p.used = true; stat('pads'); c.v += 7.5 + c.v * .035; SND.ring(); g.flame = .4; pop('Boost!'); W.fx.puff(c.x, c.y + 1, c.z, '#59f0ff', 6, .45, 7); }
       // gears: every shift kicks the camera, dips the revs and spits flame
-      const top = 22 + g.gear * 24; if (c.v > top && g.gear < 8) { g.gear++; g.shift = .16; g.flame = Math.max(g.flame || 0, .22); bump(.35); SND.shift(); W.fx.puff(c.x - 4, c.y + 1, c.z, '#ffb01f', 3, .5, 5); } g.shift = Math.max(0, g.shift - dt);
+      const u = c.v / C.BIG, top = 22 + g.gear * 24; if (u > top && g.gear < 8) { g.gear++; g.shift = .16; g.flame = Math.max(g.flame || 0, .22); bump(.35); SND.shift(); W.fx.puff(c.x - 4, c.y + 1, c.z, '#ffb01f', 3, .5, 5); } g.shift = Math.max(0, g.shift - dt);
       if (c.turbo >= 1 && !g.full) { g.full = true; pop('Full turbo!'); SND.turbo(); bump(.8); g.flame = 9; }
       if (c.turbo < .9 && g.full) { g.full = false; g.flame = 0; }
-      for (const q of ramp.gates) if (!q.hit && c.s >= q.s) { q.hit = true; g.kick = 1; SND.gate(c.v); bump(.15 + c.v * .0022); }
+      for (const q of ramp.gates) if (!q.hit && c.s >= q.s) { q.hit = true; g.kick = 1; SND.gate(u); bump(.15 + u * .0022); }
       if (k.gas && c.v < 16 && Math.random() < dt * 40) W.fx.puff(c.x - 3, c.y + .3, c.z + rr(-1.6, 1.6), '#f4f4f8', 1, .6, 4);
       grabCoins(); if (done) launch(); return;
     }
@@ -449,20 +474,21 @@
       if (g.auto) { const a = g.auto, s = a.s; if (a.k === 'f') { k.up = s > 0; k.dn = s < 0; a.r += Math.abs(c.w) * dt; } else { k.e = s > 0; k.q = s < 0; a.r += Math.abs(c.wr) * dt; } if (a.r > 6.1) { if (--a.n > 0) a.r -= 6.2832; else g.auto = null; } if (c.crashed) g.auto = null; }
       if (g.lipT > 0) { g.lipT -= dt; if (g.lipT <= 0 && !g.judged) { g.judged = true; pop('Missed the boost'); SND.miss(); } }
       g.air += dt; g.maxY = Math.max(g.maxY, c.y); const flip = (k.dn ? 1 : 0) - (k.up ? 1 : 0); g.nit = (k.x || k.n) && c.fuel > 0 && !c.crashed;
-      const p0 = c.pitch; C.stepAir(c, st, flip, g.nit, dt); if (g.nit && !g.blast && !g.push && c.y > 500 && c.vy < 350) c.vy += st.nitroA * Math.min(6, c.y / 1500) * tired() * dt; if (g.blast) rising(dt); // thin air makes nitro stronger
-      const rl = (k.e ? 1 : 0) - (k.q ? 1 : 0); if (!c.crashed) { if (rl) { c.wr += (rl * st.spin * 1.5 - c.wr) * Math.min(1, 10 * dt); c.roll += c.wr * dt; g.roll += c.wr * dt; } else { const t = Math.round(c.roll / 6.2832) * 6.2832; c.wr = 0; const dr = (t - c.roll) * Math.min(1, 7 * dt); c.roll += dr; g.roll += dr; } } else c.roll += 3 * dt;
+      const flown = swoop(dt), p0 = c.pitch; C.stepAir(c, st, flown ? 0 : flip, g.nit, dt); if (flown) { c.pitch = p0; c.w = 0; } if (g.nit && !g.blast && !g.push && c.y > 500 && c.vy < 350) c.vy += st.nitroA * Math.min(6, c.y / 1500) * tired() * dt; if (g.blast) rising(dt); // thin air makes nitro stronger
+      const rl = (k.e ? 1 : 0) - (k.q ? 1 : 0); if (flown) ; else if (!c.crashed) { if (rl) { c.wr += (rl * st.spin * 1.5 - c.wr) * Math.min(1, 10 * dt); c.roll += c.wr * dt; g.roll += c.wr * dt; } else { const t = Math.round(c.roll / 6.2832) * 6.2832; c.wr = 0; const dr = (t - c.roll) * Math.min(1, 7 * dt); c.roll += dr; g.roll += dr; } } else c.roll += 3 * dt;
       if (!c.crashed) {
         g.flip += c.pitch - p0; const z = zi(), fill = () => { if (!spent()) c.fuel = Math.min(st.nitroT, c.fuel + st.nitroT * .1); };
         if (Math.abs(g.flip) > 5.9) { const b = g.flip > 0; g.flip -= Math.sign(g.flip) * 6.2832; g.combo = (g.combo || 0) + 1; stat('flips'); bonus(12 + z * 5, b ? 'Backflip' : 'Front flip'); SND.trick(g.combo); fill(); }
         if (Math.abs(g.roll) > 5.9) { g.roll -= Math.sign(g.roll) * 6.2832; g.combo = (g.combo || 0) + 1; stat('rolls'); bonus(9 + z * 4, 'Barrel roll'); SND.trick(g.combo); fill(); }
       }
       g.top = Math.max(g.top || 0, c.y); if (c.climb && c.vy <= 0) c.climb = false;
-      if (c.vy > 0 && c.y > 1500 && !g.push && !g.blast) c.vy -= C.G * Math.min(9, 1 / tired() - 1) * dt; if (c.vy < 0 && !g.push && !g.blast) { g.fallT = (g.fallT || 0) + dt; c.vy -= C.G * (1.5 + Math.min(8, g.fallT * .9) * (1 + Math.min(4, c.y / 40000))) * dt; } else g.fallT = 0; // the longer the drop, the harder it pulls
-      const sp = c.y <= 1.6 && c.vy < 0 && springHere(); if (sp) spring(sp);
+      if (c.vy > 0 && c.y > 1500 && !g.push && !g.blast) c.vy -= C.G * Math.min(9, 1 / tired() - 1) * dt; if (c.vy < 0 && !g.push && !g.blast) { g.fallT = (g.fallT || 0) + dt; c.vy -= C.G * (1.5 + Math.min(8, g.fallT * .9) * (1 + Math.min(12, c.y / 25000))) * dt; } else g.fallT = 0; // the longer the drop, the harder it pulls
+      if (c.vy < 0) g.vFall = Math.max(g.vFall || 0, -c.vy); else if (g.blast) g.vFall = 0;
+      const sp = c.y <= 1.6 && c.vy < 0 && springHere(); if (c.y <= 1.6 && c.vy < 0 && !g.blast && isHuge()) { if (sp) { sp.squash = 1; stat('springs'); } slingshot(); } else if (sp) spring(sp);
       else if (g.blast) { if (c.y < .2) c.y = .2; } else if (c.y <= 0 && g.meteor > 0) crater();
       else if (c.y <= 0) { if (Math.abs(C.wrap(c.roll)) > .9 && !c.crashed) c.pitch = Math.PI; if (g.life && !c.crashed && Math.abs(C.wrap(c.pitch)) > 1) { g.life--; c.pitch = c.roll = 0; pop('Saved!', true); SND.power(); } g.auto = null; const hit = -c.vy, hard = C.touchGround(c), M = g.mo / 10; regrip(); if (hard === 'clean') { c.vx *= 1 + .05 * M; if (hit > 9) c.vy = hit * (.2 + .4 * M); } if (hard !== 'crash' && !c.crashed && rebound(hit)) return; landed(hard); if (c.vy < 2.5) { c.vy = 0; mode = 'ground'; } g.combo = 0; if (!c.crashed) c.roll = 0; }
     } else if (c.vy > 1 && !c.crashed) { mode = 'air'; g.landed = false; g.maxY = 0; c.y = .2; } else { c.vy = 0; C.stepGround(c, dt); c.y = 0; g.nit = (k.x || k.n) && c.fuel > 0 && !c.crashed; if (g.nit) { c.fuel -= dt; c.vx += (st.nitroA * 1.3 + 12 + c.vx * .3) * dt; } if (Math.abs(c.vx) > 8 && Math.random() < dt * 40) W.fx.puff(c.x - 2, .4, c.z, c.crashed ? '#8b8f9c' : '#ddd6c8', 1, 1.1, 4); }
-    giants(dt); hitProps(); grabCoins(); pave(c.x + 1100); guests(dt); boosters(dt); attacks(dt); moonshot(dt); holes(dt); bombing(dt); layers(dt); if (mode === 'air' && !c.crashed && g.t - g.seedT > 1.1 && c.y > 18 && c.vx > 20 && Math.abs(c.vy) < 900 && !g.blast) { g.seedT = g.t; seed(); } if (c.y < 0) c.y = 0;
+    giants(dt); hitProps(); grabCoins(); pave(c.x + 1100); guests(dt); boosters(dt); attacks(dt); moonshot(dt); holes(dt); bombing(dt); trip(); layers(dt); if (mode === 'air' && !c.crashed && g.t - g.seedT > 1.1 && c.y > 18 && c.vx > 20 && Math.abs(c.vy) < 900 && !g.blast) { g.seedT = g.t; seed(); } if (c.y < 0) c.y = 0;
     g.best = Math.max(g.best, c.x);
     g.idle = Math.hypot(c.vx, c.vy) < 2.2 ? g.idle + dt : 0; if ((g.idle > .6 && !g.fuse && !(g.idle < 2.2 && BOMBS.some(b => stock(b.id)))) || c.x < -30 || g.t > 900) endRun();
   }
@@ -491,7 +517,7 @@
       const v = mode === 'ramp' ? c.v : Math.hypot(c.vx, c.vy); let dx = 1, dy = 0; if (mode === 'ramp') { dx = Math.cos(c.pitch); dy = Math.sin(c.pitch); } else if (mode === 'air' && v > 4 && c.vx > 0) { dx = c.vx / v; dy = clamp(c.vy / v, -.62, .6); }
       dir.lerp(v2.set(dx, dy), 1 - Math.exp(-3.2 * dt)); const on = mode === 'ramp', air = on ? 0 : 1, G = on ? c.turbo : 0;
       g.kick = Math.max(0, (g.kick || 0) - dt * 4); g.pull = (g.pull || 0) + ((on ? G * 5.5 - (g.shift > 0 ? 2.5 : 0) : 0) - (g.pull || 0)) * (1 - Math.exp(-4 * dt));
-      const D = (((on ? 11.5 : 15) + Math.max(0, g.size - 1) * 9) + Math.min(12, v * .03) + g.pull) * tall; if (on && !calm) shake = Math.max(shake, Math.min(.42, v * .0016 + G * .1)); g.side = (g.side || 0) + (air * 8.5 - (g.side || 0)) * (1 - Math.exp(-1.6 * dt));
+      const D = (((on ? 11.5 : 15) + Math.max(0, g.size - 1) * 9) + Math.min(12, v * .03) + g.pull) * tall; if (on && !calm) shake = Math.max(shake, Math.min(.42, v * .0006 + G * .1)); g.side = (g.side || 0) + (air * 8.5 - (g.side || 0)) * (1 - Math.exp(-1.6 * dt));
       eye.set(c.x - dir.x * D, c.y - dir.y * D + (on ? 5.4 - G * 1.5 : 6.2), c.z * .75 + g.side); look.set(c.x + dir.x * 13, c.y + dir.y * 13 + 1.5, c.z * .8 - g.side * .25); F = 58 + Math.min(30, v * .13) + (g.nit ? 8 : 0) + G * 9 + g.kick * 5 + (g.push && !calm ? 9 : 0); k = 1 - Math.exp(-(11 + v * .12) * dt);
       if (g.tun > 0) F += 14 * g.tun; if (g.boomT > 0 && !calm) { const s = Math.min(1, g.boomT * 2.2, (1.9 - g.boomT) * 5); eye.lerp(v2.set(c.x - 20 * tall, c.y + 5, c.z + 9 * tall), s); look.lerp(v1.set(c.x + 30, c.y + 7, c.z - 9), s); }
       if (mode === 'done') { const a = time * .35; eye.set(c.x - 16 * Math.cos(a), c.y + 8, c.z + 16 * Math.sin(a)); look.set(c.x, c.y + 2, c.z); k = 1 - Math.exp(-2 * dt); F = 58; }
@@ -524,20 +550,15 @@
   }
   const arc = (id, bg, on, f, hot) => { const e = $(id); e.classList.toggle('on', on); $(bg).classList.toggle('on', on); if (on) e.style.strokeDasharray = `${clamp(f, 0, 1) * 100} 200`; if (hot != null) e.classList.toggle('hot', hot); };
   function hud(dt) {
-    g.hd = dt; const air = mode === 'air' || mode === 'ground', v = mode === 'ramp' ? c.v : Math.hypot(c.vx, c.vy), kmh = Math.round(v * 3.6), G = C.GIANTS[save.cleared], n = save.runs < 4;
-    put('lAlt', fmt(Math.max(0, mode === 'ramp' ? c.y : c.y))); put('lSpd', fmt(kmh));
+    g.hd = dt; const air = mode === 'air' || mode === 'ground', G = C.GIANTS[save.cleared], n = save.runs < 4;
+    put('lAlt', fmt(Math.max(0, c.y))); const far = Math.max(0, c.x) + (g.far || 0); put('lDis', far < 1e6 ? fmt(far) : (far / 1e6).toFixed(2) + 'M'); // height and distance, nothing else
     // where the car is on screen: the gauges and its popups follow it
     v1.set(c.x, c.y + 1.4, c.z).project(cam); const X = clamp((v1.x + 1) / 2 * innerWidth, 70, innerWidth - 70), Y = clamp((1 - v1.y) / 2 * innerHeight, 110, innerHeight - 110); $('ring').style.transform = $('cCar').style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px)`;
     // start: who is next
-    if (!g.hi) { g.hi = true; if (G) chip('goal', 'top', G.name, 3.2, { small: `${fmt(G.x)} m away`, face: faces[save.cleared] }); else chip('goal', 'top', 'Endless road', 3, { small: `Best ${fmt(save.best)} m` }); g.nextD = 100; g.left = G ? [.5, .2] : []; g.gsh = 1; g.fuel0 = c.fuel; g.mo0 = 0; g.coins0 = 0; g.nitOn = g.moOn = 0; }
+    if (!g.hi) { g.hi = true; if (G) chip('goal', 'top', G.name, 3.2, { small: `${fmt(G.x)} m away`, face: faces[save.cleared] }); else chip('goal', 'top', 'Endless road', 3, { small: `Best ${fmt(save.best)} m` }); g.left = G ? [.5, .2] : []; g.fuel0 = c.fuel; g.mo0 = 0; g.coins0 = 0; g.nitOn = g.moOn = 0; }
     // distance and how far is left
     const inW = !!(g.blast && g.blast.warp); if (last.inW !== inW) { last.inW = inW; $('wrp').classList.toggle('on', inW); document.body.classList.toggle('warp', inW); } if (inW && time - (g.wt || 0) > .05) { g.wt = time; put('wAlt', fmt(c.y)); put('wDis', fmt(c.x + g.far)); const w = $('wrp').style; w.transform = `scale(${1 + .35 * clamp(g.blast.t / g.blast.T, 0, 1)})`; w.color = `hsl(${Math.floor(time * 8) * 47 % 360} 100% 72%)`; }
-    if (air && c.x >= g.nextD && !inW) { const s = c.x < 1000 ? 100 : c.x < 5000 ? 500 : 1000, d = Math.floor(c.x / s) * s; g.nextD = d + s; if (!(chips.goal && chips.goal.on)) chip('dist', 'top', fmt(d) + ' m', 1.3); }
-    if (air && G && g.left.length && G.x > c.x && G.x - c.x < G.x * g.left[0]) { g.left.shift(); if (G.x > 500) { if (chips.dist) chips.dist.until = 0; chip('goal', 'top', `${fmt(Math.max(100, Math.round((G.x - c.x) / 100) * 100))} m to go`, 2, { small: G.name, face: faces[save.cleared] }); } }
-    // speed on every gear, at the lip and at each new 250 km/h
-    if (mode === 'ramp' && g.gear > g.gsh) { g.gsh = g.gear; chip('spd', 'car', `${kmh} km/h`, .9); } if (air && !g.spL) { g.spL = Math.floor(kmh / 250); chip('spd', 'car', `${kmh} km/h`, 1.4); } else if (air && Math.floor(kmh / 250) > g.spL) { g.spL = Math.floor(kmh / 250); chip('spd', 'car', `${g.spL * 250} km/h`, 1.2); }
-    // height at the top of every big arc
-    if (mode === 'air') { if (g.vy0 > 0 && c.vy <= 0 && c.y > 45) chip('alt', 'car', `${fmt(c.y)} m up`, 1.5); g.vy0 = c.vy; }
+    if (air && G && g.left.length && G.x > c.x && G.x - c.x < G.x * g.left[0]) { g.left.shift(); if (G.x > 500) { chip('goal', 'top', `${fmt(Math.max(100, Math.round((G.x - c.x) / 100) * 100))} m to go`, 2, { small: G.name, face: faces[save.cleared] }); } }
     // gauges: nitro on the left, momentum on the right, only while they move
     if (Math.abs(c.fuel - g.fuel0) > .004) { g.nitOn = 1.1; g.fuel0 = c.fuel; } if (g.mo - g.mo0 > .25 || g.meteor > 0) { g.moOn = 1.3; g.mo0 = g.mo; } if (g.mo < g.mo0) g.mo0 = g.mo; g.nitOn -= dt; g.moOn -= dt;
     arc('nitA', 'nitB', air && g.nitOn > 0, c.fuel / st.nitroT); arc('momA', 'momB', air && g.moOn > 0, g.meteor > 0 ? g.meteor / g.metLen : g.mo / g.moMax, g.meteor > 0 || g.mo > g.moMax * .8);
@@ -572,14 +593,13 @@
   const coinsUI = () => { last.coins = null; put('coins', sandbox ? 'Free' : fmt(save.coins)); };
   $('ups').innerHTML = C.UPGRADES.map(u => `<button class="up" id="u-${u.id}"><svg viewBox="0 0 32 32" aria-hidden="true">${IC[u.id]}</svg><span><span>${u.name}</span><u></u></span></button>`).join('');
   // sheets drop in, then leave by themselves
-  let briefT = 0; const sheet = (id, on) => { for (const k of ['brief', 'style', 'shop']) $(k).classList.toggle('off', k !== id || !on); if (id === 'brief') briefT = on ? 7 : 0; };
-  // ---------- bomb shop, and the row of owned bombs during a run
+  let briefT = 0; const sheet = (id, on) => { for (const k of ['brief', 'style']) $(k).classList.toggle('off', k !== id || !on); if (id === 'brief') briefT = on ? 7 : 0; };
+  // ---------- bombs for sale on the garage screen, and the row of owned bombs during a run
   const BOMB_IC = b => b.id === 'big' ? `<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="14" cy="19" r="10" fill="${b.c}"/><path d="M20 8l4 4-3 3-4-4z" fill="#5b617d"/><path d="M23 9c1-4 4-4 6-6" stroke="#ffb01f" stroke-width="2.500" fill="none" stroke-linecap="round"/><circle cx="10.500" cy="15.500" r="2.500" fill="#fff" opacity=".7"/></svg>` : `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 2h12l-2 6h-8z" fill="${b.c2}"/><path d="M12 6h8c4 4 5 9 3 15-1.500 4-4 7-7 9-3-2-5.500-5-7-9-2-6-1-11 3-15z" fill="${b.c}"/>${b.id === 'nuke' ? '<path d="M16 16.500 12.800 11h6.400zm0 0-3.200 5.500L9.600 16.500zm0 0h6.400L19.200 22z" fill="#1b1f3a"/>' : `<path d="M8.300 14h15.400v4H8.300z" fill="${b.c2}"/>`}</svg>`;
   const upText = n => '+' + fmt(n) + ' m';
   function shop() {
-    $('bombN').textContent = BOMBS.reduce((a, b) => a + stock(b.id), 0) || '';
-    $('blist').replaceChildren(...BOMBS.map(b => { const lock = b.need > save.cleared, el = document.createElement('button'); el.className = 'bm' + (lock || save.coins < b.price ? ' no' : ''); el.innerHTML = `${BOMB_IC(b)}<span><b>${b.name}</b><small>${lock ? `Beat ${C.GIANTS[b.need - 1].name}` : `Throws you ${fmt(b.up)} m up`}</small></span><u>${lock ? 'Locked' : fmt(b.price)}</u>${stock(b.id) ? `<i>${stock(b.id)}</i>` : ''}`; el.setAttribute('aria-label', `${b.name}, ${lock ? 'locked' : fmt(b.price) + ' coins'}, you have ${stock(b.id)}`);
-      el.onclick = () => { SND.init(); if (real) return pop('Not during a test drive'); if (lock) { pop(`Beat ${C.GIANTS[b.need - 1].name} first`); return SND.no(); } if (save.coins < b.price) { pop(`${fmt(b.price - save.coins)} more coins needed`); return SND.no(); } save.coins -= b.price; save.bombs[b.id] = stock(b.id) + 1; store(); SND.buy(); home(); }; return el; }));
+    $('shelf').replaceChildren(...BOMBS.map(b => { const lock = b.need > save.cleared, el = document.createElement('button'); el.className = 'bm' + (lock ? ' no lock' : save.coins < b.price ? ' no' : ''); el.innerHTML = `${BOMB_IC(b)}<u>${lock ? 'Locked' : fmt(b.price)}</u>${stock(b.id) ? `<i>${stock(b.id)}</i>` : ''}`; el.setAttribute('aria-label', `${b.name}, ${lock ? 'locked' : fmt(b.price) + ' coins'}, you have ${stock(b.id)}`);
+      el.onclick = () => { SND.init(); if (real) return pop('Not during a test drive'); if (lock) { pop(`Beat ${C.GIANTS[b.need - 1].name} first`); return SND.no(); } if (save.coins < b.price) { pop(`${fmt(b.price - save.coins)} more coins needed`); return SND.no(); } save.coins -= b.price; save.bombs[b.id] = stock(b.id) + 1; store(); SND.buy(); pop(b.name + ' bought'); home(); }; return el; }));
   }
   function bombBar() {
     $('bombs').replaceChildren(...BOMBS.filter(b => stock(b.id)).map(b => { const el = document.createElement('button'); el.innerHTML = BOMB_IC(b) + `<i>${stock(b.id)}</i>`; el.setAttribute('aria-label', 'Drop ' + b.name); el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); SND.init(); dropBomb(b.id); }); return el; }));
@@ -619,13 +639,14 @@
   $('carBtn').onclick = () => { const k = C.CARS.find(x => x.id === view); SND.init(); if (!save.owned.includes(k.id)) { if (k.need > save.cleared || save.coins < k.price) return; save.coins -= k.price; save.owned.push(k.id); SND.win(); } else SND.click(); save.car = k.id; store(); setup(); W.fx.confetti(c.x + 2, c.y + 2, c.z, 0); home(); };
   const retune = () => { SND.init(); SND.buy(); const id = view; setup(); view = id; showCar(id); place(0); home(); };
   $('drive').onclick = play; $('rr').onclick = e => e.preventDefault(); $('rg').onclick = () => leave(toHome); 
-  const showMute = () => { $('mute').textContent = save.mute ? 'Sound: off' : 'Sound: on'; const t = GESTURES.tilt.ok; $('tiltBtn').hidden = !t; $('tkt').hidden = $('tks').hidden = !t; $('tiltBtn').textContent = save.tilt === false ? 'Tilt: off' : 'Tilt: on'; };
+  const showMute = () => { $('mute').textContent = save.mute ? 'Sounds: off' : 'Sounds: on'; $('music').textContent = save.music ? 'Music: on' : 'Music: off'; const t = GESTURES.tilt.ok; $('tiltBtn').hidden = !t; $('tkt').hidden = $('tks').hidden = !t; $('tiltBtn').textContent = save.tilt === false ? 'Tilt: off' : 'Tilt: on'; };
   $('mute').onclick = () => { save.mute = !save.mute; store(); SND.init(); SND.mute(save.mute); showMute(); $('mute').blur(); }; SND.mute(save.mute);
+  $('music').onclick = () => { save.music = !save.music; store(); SND.init(); SND.tunes(save.music); showMute(); $('music').blur(); }; SND.tunes(save.music);
   $('tiltBtn').onclick = () => { save.tilt = save.tilt === false; store(); showMute(); GESTURES.tilt.centre(); };
-  $('faceBtn').onclick = () => { SND.init(); SND.click(); sheet('brief', $('brief').classList.contains('off')); }; $('bombBtn').onclick = () => { SND.init(); SND.click(); sheet('shop', $('shop').classList.contains('off')); }; $('styleBtn').onclick = () => { SND.init(); SND.click(); sheet('style', $('style').classList.contains('off')); };
+  $('faceBtn').onclick = () => { SND.init(); SND.click(); sheet('brief', $('brief').classList.contains('off')); }; $('styleBtn').onclick = () => { SND.init(); SND.click(); sheet('style', $('style').classList.contains('off')); };
   const pause = p => { paused = p; showMute(); if (!p) GESTURES.tilt.centre(); $('pause').hidden = !p; if (p) SND.engine(false, 0); armed = false; $('wipe').textContent = 'Erase progress'; }; let armed = false;
   $('pbtn').onclick = () => { pause(!paused); $('pbtn').blur(); }; $('resume').onclick = () => pause(false);
-  $('wipe').onclick = () => { if (!armed) { armed = true; $('wipe').textContent = 'Tap again to erase'; return; } const m = save.mute; real = null; sandbox = false; save = C.newSave(); save.mute = m; store(); pause(false); $('result').hidden = $('reveal').hidden = true; toHome(); };
+  $('wipe').onclick = () => { if (!armed) { armed = true; $('wipe').textContent = 'Tap again to erase'; return; } const m = save.mute, mu = save.music; real = null; sandbox = false; save = C.newSave(); save.mute = m; save.music = mu; store(); pause(false); $('result').hidden = $('reveal').hidden = true; toHome(); };
 
   // ---------- input
   const MAP = { KeyG: 'G', KeyW: 'U', ArrowUp: 'U', KeyS: 'D', ArrowDown: 'D', KeyA: 'L', ArrowLeft: 'L', KeyD: 'R', ArrowRight: 'R', Space: 'X', ShiftLeft: 'N', ShiftRight: 'N', KeyN: 'N', KeyQ: 'Q', KeyE: 'E', KeyF: 'F', KeyC: 'F' };
@@ -665,7 +686,7 @@
   function frame(dt, draw) {
     if (!paused) {
       W.idle = mode === 'home' || mode === 'reveal' || mode === 'wait' || mode === 'done'; time += dt; const play = mode === 'ramp' || mode === 'air' || mode === 'ground'; slow += ((play ? slowT : 1) - slow) * Math.min(1, 9 * dt); const sd = dt * (play ? slow : 1);
-      if (play) { acc += sd; let n = 0; while (acc >= H && n++ < 30) { acc -= H; if (mode === 'ramp' || mode === 'air' || mode === 'ground') sim(H); } if (n >= 30) acc = 0; if (mode !== 'done') hud(dt); SND.engine(mode !== 'done' && !c.crashed, mode === 'ramp' ? c.v : Math.abs(c.vx), g.nit, mode === 'air', mode === 'ramp' ? g.gear : 0, g.shift > 0, c.turbo); }
+      if (play) { acc += sd; let n = 0; while (acc >= H && n++ < 30) { acc -= H; if (mode === 'ramp' || mode === 'air' || mode === 'ground') sim(H); } if (n >= 30) acc = 0; if (mode !== 'done') hud(dt); SND.engine(mode !== 'done' && !c.crashed, mode === 'ramp' ? c.v / C.BIG : Math.abs(c.vx), g.nit, mode === 'air', mode === 'ramp' ? g.gear : 0, g.shift > 0, c.turbo); }
       SND.music(mode === 'ramp' ? .3 + c.turbo * .4 : mode === 'air' ? (g.meteor > 0 || g.mo >= g.moMax - .05 || g.chain >= 6 ? 1 : .72) : mode === 'ground' ? .5 : .1, W.zoneAt(mode === 'reveal' ? g.rev.q.x : c.x).i, play ? W.cur.storm : 0, slow < .6 || paused, !play, play ? clamp((c.y - 1200) / 1800, 0, 1) : 0, play && g.blast && g.blast.warp ? 'a_white' : play && c.y > 400 ? HEIGHTS.LAYERS[Math.max(0, HEIGHTS.at(c.y))].bed : null);
       place(sd); camera(sd || dt); { const b = play && g.blast && g.blast.warp ? g.blast : null, k = b ? clamp(b.t / b.T, 0, 1) : 1; g.tun = clamp((g.tun || 0) + (b ? 3.5 : -2.5) * dt, 0, 1); g.tunS = (g.tunS || 0) + dt * (calm ? 30 : 70 + 330 * k); HEIGHTS.warpView(cam, time, g.tun, g.tunS, k); } { const a = play && g.layer >= 0 && HEIGHTS.LAYERS[g.layer].id === 'fallout' ? '1' : '0'; if (last.rad !== a) { last.rad = a; $('rad').style.opacity = a; } } { const sp = !play ? 0 : mode === 'ramp' ? c.v : Math.hypot(c.vx, c.vy), P = calm || c.crashed ? 0 : clamp((sp - 28) / 130, 0, 1) * (mode === 'ramp' ? .55 + .45 * c.turbo : .8) + (g.nit ? .25 : 0); W.streaks(sd, c, mode === 'ramp' ? Math.cos(c.pitch) * c.v : c.vx, mode === 'ramp' ? Math.sin(c.pitch) * c.v : c.vy, Math.min(1, P)); const o = P.toFixed(2); if (last.rush !== o) { last.rush = o; $('rush').style.opacity = o; } } const fx = mode === 'reveal' ? cam.position.x : c.x; W.mood(mode === 'reveal' ? g.rev.q.x - 10 : fx, snap || mode === 'reveal' ? 1 : Math.min(1, 2.4 * dt), mode === 'air' || mode === 'ground' ? c.y : 0); W.step(sd, mode === 'reveal' ? cam.position : model.root.position, time);
     }

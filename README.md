@@ -24,7 +24,7 @@ Bombs you buy with coins, warp holes through a rainbow tunnel to 110,000 m and 2
 | Flick up, down, sideways | Flips and barrel rolls |
 | Buttons on the right | Nitro and Rocket |
 
-The higher you fall from, the higher you bounce. Springs and giants' heads bounce you higher still.
+The higher you fall from, the higher you bounce. Falls from 3,000 m and up never wreck the car: it goes back up at twice its top falling speed. Springs and giants' heads bounce you higher still.
 
 ## Project layout
 

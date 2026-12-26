@@ -1,7 +1,7 @@
 // Recorded sounds from audio/ (CC0 packs, see the credits), played through Web Audio.
 // Until a file has loaded, or if it cannot, the old synthesised sound stands in for it.
 (function () {
-  let ac = null, out, eng, engF, engG, wind, windG, wf, muted = false, noiseB;
+  let ac = null, out, eng, engF, engG, wind, windG, wf, muted = false, tunes = false, noiseB;
   function init() {
     if (ac) { if (ac.state === 'suspended') ac.resume().catch(() => {}); return; }
     make(); if (ac) ac.resume().catch(() => {});
@@ -59,13 +59,13 @@
   // Up in space (sp from 0 to 1) the music gives way to a quiet space ambience.
   function tracks(heat, rain, hush, home, sp, bed) {
     if (!mus) { mus = { duck: ac.createGain(), lp: ac.createBiquadFilter(), a: ac.createGain(), b: ac.createGain() }; mus.lp.type = 'lowpass'; mus.a.connect(mus.lp); mus.b.connect(mus.lp); mus.lp.connect(mus.duck); mus.duck.connect(out); const t0 = ac.currentTime + .1; for (const [n, g] of [['music', mus.a], ['climax', mus.b]]) { const s = ac.createBufferSource(); s.buffer = B[n]; s.loop = true; s.connect(g); s.start(t0); } if (B.space) { mus.s = ac.createGain(); mus.s.gain.value = 0; const s = ac.createBufferSource(); s.buffer = B.space; s.loop = true; s.connect(mus.s); mus.s.connect(out); s.start(t0); } }
-    const t = ac.currentTime, hot = heat > .86 ? 1 : 0, keep = 1 - (sp || 0); mus.a.gain.setTargetAtTime((hush ? .25 : .62) * (1 - hot) * keep, t, .8); mus.b.gain.setTargetAtTime((hush ? .3 : .8) * hot * keep, t, .8); if (mus.s) mus.s.gain.setTargetAtTime((bed === 'space' ? 2.2 : bed ? .12 : 1) * (sp || 0) * (hush ? .35 : .8), t, 1.2); ambience(bed, (bed === 'a_isles' ? .5 : .35 + .95 * (sp || 0)) * (hush ? .5 : 1)); mus.lp.frequency.setTargetAtTime(home ? 900 : hush ? 1500 : 16000, t, .4);
+    const t = ac.currentTime, hot = heat > .86 ? 1 : 0, keep = tunes ? 1 - (sp || 0) : 0; mus.a.gain.setTargetAtTime((hush ? .25 : .62) * (1 - hot) * keep, t, .8); mus.b.gain.setTargetAtTime((hush ? .3 : .8) * hot * keep, t, .8); if (mus.s) mus.s.gain.setTargetAtTime((bed === 'space' ? 2.2 : bed ? .12 : 1) * (sp || 0) * (hush ? .35 : .8), t, 1.2); ambience(bed, (bed === 'a_isles' ? .5 : .35 + .95 * (sp || 0)) * (hush ? .5 : 1)); mus.lp.frequency.setTargetAtTime(home ? 900 : hush ? 1500 : 16000, t, .4);
     if (rainG) rainG.gain.setTargetAtTime(rain * .07, t, .5); if (ev && ev.c) ev.c.gain.setTargetAtTime(home ? .5 : 0, t, .8);
   }
   function music(heat, zone, rain, hush, home, sp, bed) {
     if (!ac || ac.state !== 'running') return; if (B.music && B.climax) { if (!rainG) { const b = ac.createBufferSource(), q = ac.createBiquadFilter(); b.buffer = noiseB; b.loop = true; q.type = 'highpass'; q.frequency.value = 1800; rainG = ac.createGain(); rainG.gain.value = 0; b.connect(q); q.connect(rainG); rainG.connect(out); b.start(); } if (mg) mg.gain.setTargetAtTime(0, ac.currentTime, .3); return tracks(heat, rain, hush, home, sp, bed); }
     if (!mg) { mg = ac.createGain(); mg.gain.value = 0; mg.connect(out); const b = ac.createBufferSource(), q = ac.createBiquadFilter(); b.buffer = noiseB; b.loop = true; q.type = 'highpass'; q.frequency.value = 1800; rainG = ac.createGain(); rainG.gain.value = 0; b.connect(q); q.connect(rainG); rainG.connect(out); b.start(); }
-    const t = ac.currentTime; mg.gain.setTargetAtTime(hush ? .12 : .42, t, .12); rainG.gain.setTargetAtTime(rain * .07, t, .5); if (next < t - .5) next = t + .05;
+    const t = ac.currentTime; mg.gain.setTargetAtTime(!tunes ? 0 : hush ? .12 : .42, t, .12); rainG.gain.setTargetAtTime(rain * .07, t, .5); if (next < t - .5) next = t + .05;
     const key = [0, 2, 5, -1, 3, -2, 4, 1, -3, 0][zone] || 0, S = 60 / 126 / 4;
     while (next < t + .14) {
       const i = st % 16, ch = PROG[Math.floor(st / 16) % 4], T0 = next;
@@ -82,7 +82,7 @@
     sleep(on) { if (ac) (on ? ac.suspend() : ac.resume()).catch(() => {}); },
     loaded: () => Object.keys(B).length,
     probe() { if (!ac) return null; if (!ac._an) { ac._an = ac.createAnalyser(); ac._an.fftSize = 2048; out.connect(ac._an); } const d = new Float32Array(2048); ac._an.getFloatTimeDomainData(d); let p = 0, q = 0; for (const x of d) { p = Math.max(p, Math.abs(x)); q += x * x; } return { state: ac.state, peak: +p.toFixed(3), rms: +Math.sqrt(q / d.length).toFixed(3) }; }, // for testing levels
-    load, voice, crowd(v) { if (ev && ev.c) ev.c.gain.setTargetAtTime(v, ac.currentTime, .4); }, init, mute(m) { muted = m; if (out) out.gain.value = m ? 0 : .5; },
+    load, voice, crowd(v) { if (ev && ev.c) ev.c.gain.setTargetAtTime(v, ac.currentTime, .4); }, init, tunes(v) { tunes = !!v; }, mute(m) { muted = m; if (out) out.gain.value = m ? 0 : .5; },
     engine(on, v, nitro, air, gear, shift, turbo) { if (!ac) return; const t = ac.currentTime, lo = gear > 1 ? 22 + (gear - 2) * 24 : 0, rev = gear ? Math.min(1, Math.max(0, (v - lo) / (22 + (gear > 1 ? 4 : 0)))) : Math.min(1, v / 200), f = shift ? 48 : gear ? 52 + gear * 7 + rev * 74 + (turbo || 0) * 22 : 60 + v * .35 + (nitro ? 40 : 0);
       if (ev) { engSet(on, f, Math.min(1, rev + (turbo || 0) * .3), nitro, air, t); engG.gain.setTargetAtTime(0, t, .05); windG.gain.setTargetAtTime(on && v > 15 ? Math.min(.3, v / 460) * (air ? 1.3 : .6) : 0, t, .15); wf.frequency.setTargetAtTime(500 + v * 6, t, .2); return; }
       eng[0].frequency.setTargetAtTime(f, t, .045); eng[1].frequency.setTargetAtTime(f / 2, t, .045); engF.frequency.setTargetAtTime(350 + rev * 1500 + (turbo || 0) * 900 + (nitro ? 1400 : 0), t, .06); engG.gain.setTargetAtTime(on ? (air && !nitro ? .05 : shift ? .06 : .15) : 0, t, .05);

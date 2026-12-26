@@ -19,7 +19,7 @@
   const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
   let Z = [];
   // Which lands meet at x, and how far along the change is.
-  function at(x) { let i = 0; while (i < 9 && x >= Z[i].to) i++; const z = Z[i], W = 110; if (i < 9 && x > z.to - W) return [i, i + 1, sm(-W, W, x - z.to)]; if (i > 0 && x < z.from + W) return [i - 1, i, sm(-W, W, x - z.from)]; return [i, i, 0]; }
+  function at(x) { let i = 0; while (i < 9 && x >= Z[i].to) i++; const z = Z[i], W = 220; if (i < 9 && x > z.to - W) return [i, i + 1, sm(-W, W, x - z.to)]; if (i > 0 && x < z.from + W) return [i - 1, i, sm(-W, W, x - z.from)]; return [i, i, 0]; }
   const flats = C.GIANTS.map(q => ({ x: q.x, r: (q.id === 'cash' ? .7 : .41) * q.h })); // level ground under the giants
   function height(x, z) {
     let seam = 1; const G = Z[9].from; if (x > G) { const u = (x - G) % GOLD; seam = sm(0, 260, Math.min(u, GOLD - u)); if (x > G + GOLD) x = G + u; }
@@ -72,14 +72,25 @@
     { grove: [['cypress', '#b8791f', '#ffe27a', 16, 30, 3]], cover: [['pebble', '#c0801f', '#ffe080', 2, 6, 4], ['bush', '#c98a24', '#ffe890', 2.4, 4.6, 3], ['tuft', '#c98a24', '#fff0a0', 1.6, 3.2, 3]] },
   ];
 
-  function create(scene, ZONES, SCENE, LANE, rng, label, mat, glow) {
+  function create(scene, ZONES, SCENE, LANE, rng, label, mat, glow, lights) {
     Z = ZONES; LANDS.forEach(l => { l.C = l.c.map(c => new T.Color(c)); l.R = new T.Color(l.road); if (l.water) l.W = l.water.map(c => new T.Color(c)); });
     // ---------- terrain in recycled strips around the camera
     const LEN = 450, NX = LOW ? 15 : 18, side = [19, 30, 42, 56, 74, 96, 122, 152, 188, 232, 286, 352, 432, 530, 650, 800, 990, 1240, 1600], COLS = [...side.slice().reverse().map(v => -v), ...side], NZ = COLS.length, N = LOW ? 8 : 9;
     const idx = []; for (let i = 0; i < NX; i++) for (let j = 0; j < NZ - 1; j++) { const a = i * NZ + j, b = a + NZ; if ((i + j) % 2) idx.push(a, a + 1, b, b, a + 1, b + 1); else idx.push(a, a + 1, b + 1, a, b + 1, b); }
-    const land = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }), wU = Object.assign(T.UniformsUtils.clone(T.UniformsLib.fog), { t: { value: 0 }, sun: LOOK.uSunC });
+    // How the land looks from far up: soft patches of each land's colours, plus the road as a thin line. Rows of the picture: main, second and third colour, road.
+    const zT = (() => { const W = 1024, d = new Uint8Array(W * 16), q = new T.Color(), o = new T.Color(), row = [L => L.water && L.off < -8 ? L.water[0] : L.c[1], L => L.water && L.off < -8 ? L.water[1] : L.c[2], L => L.water && L.off < -8 ? L.c[2] : L.c[0], L => L.road]; for (let r = 0; r < 4; r++) for (let i = 0; i < W; i++) { const x = i / W * 34000 - 3000; let a = ZONES.findIndex(z => x < z.to); if (a < 0) a = 9; const near = a && x - ZONES[a].from < 340 ? [a - 1, a, sm(-340, 340, x - ZONES[a].from)] : a < 9 && ZONES[a].to - x < 340 ? [a, a + 1, sm(-340, 340, x - ZONES[a].to)] : [a, a, 0]; q.set(row[r](LANDS[near[0]])).lerp(o.set(row[r](LANDS[near[1]])), near[2]).convertLinearToSRGB(); d.set([q.r * 255, q.g * 255, q.b * 255, 255], (r * W + i) * 4); } const t = new T.DataTexture(d, W, 4); t.colorSpace = T.SRGBColorSpace; t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; return t; })();
+    const fU = { zT: { value: zT }, uLit: { value: new T.Color(1, 1, 1) }, uUp: { value: 0 }, uEdge: { value: 0 }, uCam: { value: 0 } };
+    const UNDER = `uniform sampler2D zT;uniform vec3 uLit;uniform float uUp,uEdge,uCam;
+      vec3 under(vec2 p){float a=sin(p.x*.0021+2.*sin(p.y*.0013)),b=sin(p.y*.0017+1.7*sin(p.x*.0011+1.)),c=sin(p.x*.0041+p.y*.0033+1.2*sin(p.y*.0024-p.x*.0019)),u=(p.x+130.*b+70.*c+3000.)/34000.;
+        vec3 q=mix(texture2D(zT,vec2(u,.125)).rgb,texture2D(zT,vec2(u,.375)).rgb,smoothstep(-1.1,1.1,a*.6+b*.4+c*.25));q=mix(q,texture2D(zT,vec2(u,.625)).rgb,.5*smoothstep(.1,1.1,b*c+a*.35));
+        float w=fwidth(p.y)+.01;q=mix(q,texture2D(zT,vec2((p.x+3000.)/34000.,.875)).rgb,min(1.,36./w)*(1.-smoothstep(18.,18.+w,abs(p.y))));return q*uLit;}
+      float soft(vec2 p){float d=p.x-uCam;return max(uUp,uEdge*max(smoothstep(900.,1500.,abs(p.y)),max(smoothstep(1700.,2600.,d),smoothstep(-150.,-400.,d))));}
+`;
+    const blend = s => s.replace('#include <colorspace_fragment>', 'gl_FragColor.rgb=mix(gl_FragColor.rgb,under(wp.xz),soft(wp.xz));\n#include <colorspace_fragment>');
+    const land = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }), wU = Object.assign(T.UniformsUtils.clone(T.UniformsLib.fog), { t: { value: 0 }, sun: LOOK.uSunC }, fU);
+    land.onBeforeCompile = function (s) { T.Material.prototype.onBeforeCompile.call(this, s); Object.assign(s.uniforms, fU); s.vertexShader = 'varying vec3 wp;\n' + s.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\nwp=(modelMatrix*vec4(position,1.)).xyz;'); s.fragmentShader = 'varying vec3 wp;\n' + UNDER + blend(s.fragmentShader); };
     const sea = new T.ShaderMaterial({ fog: true, uniforms: wU, vertexShader: 'attribute float dep;attribute vec3 c0;attribute vec3 c1;varying float d;varying vec3 a,b,w;\n#include <fog_pars_vertex>\nvoid main(){d=dep;a=c0;b=c1;vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;vec4 mvPosition=viewMatrix*q;gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}',
-      fragmentShader: 'uniform float t;uniform vec3 sun;varying float d;varying vec3 a,b,w;\n#include <fog_pars_fragment>\nfloat wv(vec2 p){return sin(p.x*.11+t*.9+sin(p.y*.07+t*.5)*1.6)*sin(p.y*.13-t*.7+sin(p.x*.05)*1.4);}\nvoid main(){float s=smoothstep(-11.,-2.2,d);float v=wv(w.xz),v2=wv(w.zx*2.3+7.);vec3 c=mix(a,b,s*.85+.12*v);c+=sun*smoothstep(.62,.95,v*v2*1.6+.25*v)*.35;float f=smoothstep(-4.6+v2*.9+sin(t*1.1+w.x*.02)*.7,-2.6,d);c=clamp(mix(c,vec3(1.),f*.8),0.,1.);gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n#include <fog_fragment>\n}' });
+      fragmentShader: UNDER + 'uniform float t;uniform vec3 sun;varying float d;varying vec3 a,b,w;\n#include <fog_pars_fragment>\nfloat wv(vec2 p){return sin(p.x*.11+t*.9+sin(p.y*.07+t*.5)*1.6)*sin(p.y*.13-t*.7+sin(p.x*.05)*1.4);}\nvoid main(){float s=smoothstep(-11.,-2.2,d);float v=wv(w.xz),v2=wv(w.zx*2.3+7.);vec3 c=mix(a,b,s*.85+.12*v);c+=sun*smoothstep(.62,.95,v*v2*1.6+.25*v)*.35;float f=smoothstep(-4.6+v2*.9+sin(t*1.1+w.x*.02)*.7,-2.6,d);c=clamp(mix(c,vec3(1.),f*.8),0.,1.);gl_FragColor=vec4(mix(c,under(w.xz),soft(w.xz)),1.);\n#include <colorspace_fragment>\n#include <fog_fragment>\n}' });
     const rtex = (() => { // kerb, tarmac, kerb across; 24 m along
       const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#d9d9d9'; g.fillRect(0, 0, 512, 256); for (let i = 0; i < 2600; i++) { const v = 195 + Math.random() * 60 | 0; g.fillStyle = `rgba(${v},${v},${v},.5)`; g.fillRect(Math.random() * 512, Math.random() * 256, 3, 3); }
       g.fillStyle = 'rgba(0,0,0,.10)'; for (const x of [120, 196, 300, 376]) g.fillRect(x, 0, 18, 256); g.fillStyle = '#fff'; g.fillRect(44, 0, 6, 256); g.fillRect(462, 0, 6, 256); for (const x of [171, 337]) g.fillRect(x, 20, 6, 110);
@@ -97,14 +108,17 @@
       q.k = k; const x0 = k * LEN, P = q.m.geometry.attributes, S = q.s.geometry.attributes; let wet = false, v = 0;
       for (let i = 0; i <= NX; i++) { const gi = k * NX + i, bx = x0 + i / NX * LEN, [a, b, t] = at(bx > Z[9].from + GOLD ? Z[9].from + (bx - Z[9].from) % GOLD : bx), A = LANDS[a].W || LANDS[b].W, B = LANDS[b].W || A;
         for (let j = 0; j < NZ; j++, v++) { const z0 = COLS[j], az = Math.abs(z0), J = az > 50 ? 1 : 0, w = az * .075, x = bx + (hash(gi, j) - .5) * J * 16, z = z0 + (hash(j, gi + 9) - .5) * J * w, h = height(x, z); P.position.setXYZ(v, x, h, z); shade(x, z, h, col); P.color.setXYZ(v, col.r, col.g, col.b); S.position.setXYZ(v, x, WATER, z); S.dep.setX(v, A ? h : 0); if (A) { if (h < WATER) wet = true; S.c0.setXYZ(v, mix(A[0].r, B[0].r, t), mix(A[0].g, B[0].g, t), mix(A[0].b, B[0].b, t)); S.c1.setXYZ(v, mix(A[1].r, B[1].r, t), mix(A[1].g, B[1].g, t), mix(A[1].b, B[1].b, t)); } } }
-      for (const n of ['position', 'color']) P[n].needsUpdate = true; for (const n of ['position', 'dep', 'c0', 'c1']) S[n].needsUpdate = true; const sp = new T.Sphere(new T.Vector3(x0 + LEN / 2, 60, 0), 1680); q.m.geometry.boundingSphere = sp; q.s.geometry.boundingSphere = sp; q.s.visible = wet;
+      for (const n of ['position', 'color']) P[n].needsUpdate = true; for (const n of ['position', 'dep', 'c0', 'c1']) S[n].needsUpdate = true; const sp = new T.Sphere(new T.Vector3(x0 + LEN / 2, 60, 0), 1680); q.m.geometry.boundingSphere = sp; q.s.geometry.boundingSphere = sp; q.wet = wet;
       q.rd.position.x = x0; const c = q.rd.geometry.attributes.color; for (let i = 0; i <= 10; i++) { const X = x0 + i / 10 * LEN, [a, b, t] = at(X); col.copy(LANDS[a].R).lerp(LANDS[b].R, t).multiplyScalar(1.15); for (const n of [2, 3]) c.setXYZ(i * 6 + n, col.r, col.g, col.b); } c.needsUpdate = true;
     }
     function follow(x, all) { // keep strips around the camera, a couple per frame at most
       const k0 = Math.floor((x - 420) / LEN); let n = all ? 99 : 2; for (let k = k0; k < k0 + N && n; k++) if (!strips.some(q => q.k === k)) { const q = strips.find(q => q.k === null || q.k < k0 || q.k >= k0 + N); fill(q, k); n--; }
     }
     // far underlay, seen from high up and beyond the strips
-    for (const z of ZONES) { const L = LANDS[z.i], m = new T.Mesh(new T.PlaneGeometry(z.to - z.from, 40000), new T.MeshLambertMaterial({ color: L.water && L.off < -8 ? L.water[0] : L.c[1] })); m.rotation.x = -Math.PI / 2; m.position.set((z.from + z.to) / 2, -26, 0); scene.add(m); }
+    // It is one plane that follows the camera: land colours melt into each other along wavy borders and it dissolves into the sky before it ends.
+    const far = new T.Mesh(new T.PlaneGeometry(24000, 24000).rotateX(-Math.PI / 2), new T.ShaderMaterial({ transparent: true, depthWrite: false, fog: true, uniforms: Object.assign(T.UniformsUtils.clone(T.UniformsLib.fog), fU),
+      vertexShader: 'varying vec3 wp;\n#include <fog_pars_vertex>\nvoid main(){vec4 q=modelMatrix*vec4(position,1.);wp=q.xyz;vec4 mvPosition=viewMatrix*q;gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}',
+      fragmentShader: 'varying vec3 wp;\n' + UNDER + '\n#include <fog_pars_fragment>\nvoid main(){gl_FragColor=vec4(under(wp.xz),1.-smoothstep(6000.,10300.,distance(cameraPosition,wp)));\n#include <colorspace_fragment>\n#include <fog_fragment>\n}' })); far.position.y = -26; far.frustumCulled = false; far.renderOrder = -5; scene.add(far);
 
     // ---------- scenery
     let rnd = rng(77); const chunks = [], M4 = new T.Matrix4(), Q = new T.Quaternion(), UP = new T.Vector3(0, 1, 0), p3 = new T.Vector3(), s3 = new T.Vector3(), tint = new T.Color(), leafM = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }), END = ZONES[9].from + GOLD, cache = {};
@@ -156,8 +170,10 @@
     });
     function step(dt, cam, t, idle) {
       more(cam.position.x);
-      wU.t.value = t; follow(cam.position.x, strips[0].k === null || !strips.some(q => q.k !== null && Math.abs(q.k * LEN - cam.position.x) < 900));
-      for (const m of chunks) { const b = m.boundingSphere, u = m.userData, L = u.loop; if (L) m.position.x = Math.max(0, Math.round((cam.position.x + 700 - b.center.x) / L)) * L; const d = Math.abs(b.center.x + m.position.x - cam.position.x); m.visible = d - b.radius < (LOW && u.far > 2000 ? 1400 : u.far) + (u.far > 2000 ? Math.min(2600, cam.position.y * 1.6) : 0) && (u.far > 1200 || cam.position.y < 700); }
+      const y = cam.position.y, near = y < 4300; far.position.x = cam.position.x; far.position.z = cam.position.z; fU.uCam.value = cam.position.x; fU.uEdge.value = sm(150, 800, y); fU.uUp.value = sm(1300, 3900, y);
+      { const h = lights.hemi, u = lights.sun, k = Math.max(0, u.position.clone().sub(u.target.position).normalize().y) * u.intensity; fU.uLit.value.setRGB((h.color.r * h.intensity + u.color.r * k) / Math.PI * 1.05, (h.color.g * h.intensity + u.color.g * k) / Math.PI * 1.01, (h.color.b * h.intensity + u.color.b * k) / Math.PI * .95); }
+      wU.t.value = t; for (const q of strips) { q.m.visible = q.rd.visible = near; q.s.visible = near && q.wet; } if (near) follow(cam.position.x, strips[0].k === null || !strips.some(q => q.k !== null && Math.abs(q.k * LEN - cam.position.x) < 900));
+      for (const m of chunks) { const b = m.boundingSphere, u = m.userData, L = u.loop; if (L) m.position.x = Math.max(0, Math.round((cam.position.x + 700 - b.center.x) / L)) * L; const d = Math.abs(b.center.x + m.position.x - cam.position.x); m.visible = d - b.radius < (LOW && u.far > 2000 ? 1400 : u.far) + (u.far > 2000 ? Math.min(2600, cam.position.y * 1.6) : 0) && (u.far > 1200 || y < 700) && y < 4800; }
       for (const g of chunks.gates) g.visible = Math.abs(g.position.x - cam.position.x) < 1800;
     }
     return { step, cloudM, height, LANDS };
