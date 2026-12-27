@@ -1,11 +1,11 @@
-# Google Play listing for Giant Leap
+# Google Play listing for Space Bufflunga
 
 Everything needed to fill in the Play Console. Images are in this folder.
 
 ## App details
 
-- **App name** (max 30): Giant Leap: Mega Ramp Car Jump
-- **App ID:** com.flyhigh.giantleap (set in `android/build.gradle`; cannot change after the first upload)
+- **App name** (max 30): Space Bufflunga: Car Jump
+- **App ID:** com.flyhigh.spacebufflunga (set in `android/build.gradle`; cannot change after the first upload)
 - **Category:** Game › Racing (Arcade also fits)
 - **Contains ads:** Yes
 - **In-app purchases:** No
@@ -55,8 +55,8 @@ Car model "Car Concept" by Eric Chadwick, Darmstadt Graphics Group and Unity Fan
 
 - App icon: `icon-512.png` (512 × 512)
 - Feature graphic: `feature-graphic-1024x500.png` (1024 × 500)
-- Phone screenshots: `screenshots/` (1080 × 1920, eight of them, already in order)
-- Adverts for the game: `ads/` (landscape, square and portrait pictures, and a 13-second video). For the listing's promo video, upload `giant-leap-ad.mp4` to YouTube, with ads turned off on it, and paste the link
+- Phone screenshots: `screenshots/` (1080 × 1920, six of them, already in order)
+- Adverts for the game: `ads/` (landscape, square and portrait pictures, and a 12-second video). For the listing's promo video, upload `space-bufflunga-ad.mp4` to YouTube, with ads turned off on it, and paste the link
 
 ## App content answers (Play Console › Policy › App content)
 
@@ -77,13 +77,4 @@ Car model "Car Concept" by Eric Chadwick, Darmstadt Graphics Group and Unity Fan
 
 ## Before release: real ads
 
-`GiantLeap.aab` is built with the ad IDs in `ads.properties`. If they are still Google's test IDs, ads say "Test Ad" and earn nothing. See `RELEASE.md`, step 0.
-
-## Other names
-
-None of these came up in Google Play's US app search on 27 December 2026. That is not a trademark check. Changing the name also means changing the logo in the pictures.
-
-- Carpult (car + catapult): short, funny and easy to remember
-- Rampocalypse: big and loud, says what it is
-- Skyflung: about the height
-- Boom Ramp: about the bombs
+`SpaceBufflunga.aab` is built with the ad IDs in `ads.properties`. If they are still Google's test IDs, ads say "Test Ad" and earn nothing. See `RELEASE.md`, step 0.

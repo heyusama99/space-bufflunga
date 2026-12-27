@@ -23,7 +23,7 @@
     if (loading) return loading; base = dir || base; make(); if (!ac) return Promise.resolve();
     const get = (n, ext) => fetch(base + n + ext).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(d => { B[n] = d; }).catch(() => {});
     const first = ['engine0', 'engine1', 'engine2', 'engine3', 'engine4', 'engine5'].map(n => get(n, '.wav'));
-    return loading = Promise.all(first.concat(NAMES.map(n => get(n, '.mp3')))).then(() => Promise.all([get('music', '.mp3'), get('climax', '.mp3'), get('space', '.mp3')])).then(() => BEDS.reduce((p, n) => p.then(() => get(n, '.mp3')), Promise.resolve())).then(() => { engReady(); console.info('Giant Leap sounds ready: ' + Object.keys(B).length); });
+    return loading = Promise.all(first.concat(NAMES.map(n => get(n, '.mp3')))).then(() => Promise.all([get('music', '.mp3'), get('climax', '.mp3'), get('space', '.mp3')])).then(() => BEDS.reduce((p, n) => p.then(() => get(n, '.mp3')), Promise.resolve())).then(() => { engReady(); console.info('Space Bufflunga sounds ready: ' + Object.keys(B).length); });
   }
   function play(n, o) { // o: v volume, r playback rate, at delay, to destination
     const b = B[n]; if (!ac || !b) return false; o = o || {}; const s = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime + (o.at || 0); s.buffer = b; s.playbackRate.value = o.r || 1; g.gain.value = o.v == null ? 1 : o.v; s.connect(g); g.connect(o.to || fx); s.start(t); return true;

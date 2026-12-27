@@ -9,11 +9,11 @@ android {
   compileSdk 36
   buildToolsVersion '36.0.0'
   defaultConfig {
-    applicationId 'com.flyhigh.giantleap' // can never change once the app is on Google Play
+    applicationId 'com.flyhigh.spacebufflunga' // can never change once the app is on Google Play
     minSdk 26
     targetSdk 36
-    versionCode 20                        // must go up by one for every upload
-    versionName '1.6.0'
+    versionCode 21                        // must go up by one for every upload
+    versionName '1.7.0'
     manifestPlaceholders = [admobAppId: ads.app_id.trim()]
   }
   buildFeatures { buildConfig true }

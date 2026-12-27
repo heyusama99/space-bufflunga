@@ -1,4 +1,4 @@
-# Giant Leap
+# Space Bufflunga
 
 A 3D stunt-driving game for phones. Race down a huge ramp, time your launch, and fly over ten giants that get taller and further away. Flip, roll, bomb and rocket your way into space, then spend your coins on upgrades and faster cars.
 
@@ -10,7 +10,7 @@ Bombs you buy with coins, warp holes through another dimension that spit you out
 
 ## Play
 
-- **Android:** download `GiantLeap.apk` from the [latest release](../../releases/latest) and open it on your phone (allow installs from this source when asked).
+- **Android:** download `SpaceBufflunga.apk` from the [latest release](../../releases/latest) and open it on your phone (allow installs from this source when asked).
 - **Browser:** serve this folder with any static web server and open `index.html`, for example `python3 -m http.server` and then `http://localhost:8000`.
 
 ## Controls (touch)
@@ -32,7 +32,7 @@ The higher you fall from, the higher you bounce. Falls from 3,000 m and up never
 - `js/`: game code (`game.js` loop and screens, `core.js` physics and balance, `world.js` and `land.js` scenery, `models.js` objects, `audio.js` sound, `gestures.js` touch and tilt)
 - `models/`: 3D models, packed into `pack1.json` and `pack2.json` by `tools/pack.py`
 - `audio/`: sounds and music, built by `tools/sounds.py`
-- `android/`: the Android app. `android/build.sh` builds `GiantLeap.apk` and `GiantLeap.aab` with Gradle. Ads (Google AdMob) are only in the Android app: `android/ads.properties` holds the IDs, `Ads.java` loads them and `adBreak` in `js/game.js` decides when one may show
+- `android/`: the Android app. `android/build.sh` builds `SpaceBufflunga.apk` and `SpaceBufflunga.aab` with Gradle. Ads (Google AdMob) are only in the Android app: `android/ads.properties` holds the IDs, `Ads.java` loads them and `adBreak` in `js/game.js` decides when one may show
 - `tools/`: scripts used to fetch, shrink and pack assets, plus test helpers
 
 ## Credits

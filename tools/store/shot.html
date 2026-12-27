@@ -3,15 +3,13 @@ body{width:1080px;height:1920px}.fr{position:absolute;left:96px;right:96px;top:4
 .fr img{width:100%;left:0;top:0}.cap{top:64px}</style><body><script>
 // shot.html?k=gary. Big caption, the real game in a frame, one character bursting out of it.
 const D={
- gary:{bg:'#ff8ad8,#c02be8 45%,#4a12c4',t:['LEAP OVER','GIANTS!'],s:'gary',p:[['dino',760,470,1010,0]],n:178},
+ sky:{bg:'#fff6c0,#4fc4ff 40%,#4a1fc0',t:['BLAST INTO','THE HEAVENS!'],s:'sky',p:[['cloud1',760,-190,1560,0],['up1',900,130,960,-4],['cloud2',640,620,1640,0]],n:166},
  ramp:{bg:'#ffe45e,#ff8a1f 45%,#e0245e',t:['HIT THE','MEGA RAMP!'],s:'ramp',p:[['car1',560,470,1290,-6]],n:172,hy:0},
  bomb:{bg:'#fff0a0,#ff9d2e 40%,#c22a10',t:['RIDE THE','BLAST!'],s:'mega',p:[['bomb-nuke',330,-26,1060,-18],['bomb-mega',300,800,1200,16]],n:190},
- warp:{bg:'#7df9ff,#7a3dff 45%,#1b0650',t:['WARP INTO','HYPERSPACE!'],s:'warp',p:[['car1',640,420,1330,-10]],n:156},
- space:{bg:'#8dffd0,#1aa6a0 40%,#2b0f86',t:['FLY TO','300,000 M!'],s:'SPACE',p:[['whale',560,-40,1310,-6]],n:180},
- weird:{bg:'#ffb3f3,#8a3df0 45%,#1d0a5c',t:['MEET VERY','STRANGE THINGS'],s:'HIVE',p:[['gaze',430,690,1120,8],['jelly',360,-20,1240,-8]],n:132},
- ned:{bg:'#d8ff7a,#2fbf6a 45%,#0b4a5c',t:['BEAT ALL','10 GIANTS!'],s:'ned',p:[['zombie',760,440,1090,0]],n:182},
+ warp:{bg:'#7df9ff,#7a3dff 45%,#1b0650',t:['WARP INTO','HYPERSPACE!'],s:'warp',p:[['up1',620,20,1340,-4]],n:156},
+ space:{bg:'#8dffd0,#1aa6a0 40%,#2b0f86',t:['FLY TO','300,000 M!'],s:'SPACE',p:[['up1',620,400,1290,-4]],n:180},
  cars:{bg:'#9fe8ff,#2f86ff 45%,#2a12a0',t:['UNLOCK','9 CRAZY CARS'],s:'garage',p:[['car3',430,-20,640,-6],['car6',500,600,690,-4]],n:156}};
 const S=location.search.match(/space=([\w.]+)/),q=new URLSearchParams(location.search),d=D[q.get('k')];document.body.style.background=`radial-gradient(circle at 50% 30%,${d.bg})`;
-const shot={SPACE:q.get('a')||'galaxy0.85',HIVE:q.get('b')||'hive0.8'}[d.s]||d.s;
+const shot={SPACE:q.get('a')||'galaxy0.85'}[d.s]||d.s;
 document.body.innerHTML=`<div class="rays" style="--ry:42%"></div><div class="fr"><img src="s/${shot}.png"></div><div class="cap" style="font-size:${d.n}px"><b>${d.t[0]}</b><b class="y">${d.t[1]}</b></div>`+d.p.map(([n,w,x,y,r])=>`<img class="drop" src="p/${n}.png" style="width:${w}px;left:${x}px;top:${y}px;transform:rotate(${r}deg)">`).join('');
 </script>

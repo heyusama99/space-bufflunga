@@ -1,0 +1,5 @@
+/* the heavens: a bright opening in a starry sky */
+.heav{position:absolute;inset:0;background:radial-gradient(circle at var(--x) var(--y),#fffdf0 0,#fff3b8 calc(var(--s)*.1),#a8f3ff calc(var(--s)*.24),#38b6ff calc(var(--s)*.42),#3a5cf0 calc(var(--s)*.62),#4a1fc0 calc(var(--s)*.84),#1c0a66 calc(var(--s)*1.15))}
+.beam{position:absolute;inset:0;mix-blend-mode:screen;background:repeating-conic-gradient(from 3deg at var(--x) var(--y),rgba(255,248,205,.5) 0 5deg,transparent 9deg 14deg,rgba(255,255,255,.28) 17deg 19deg,transparent 22deg 31deg);-webkit-mask:radial-gradient(circle at var(--x) var(--y),#000 0,rgba(0,0,0,.7) calc(var(--s)*.35),transparent calc(var(--s)*.95));filter:blur(3px)}
+.cl{filter:drop-shadow(0 14px 22px rgba(40,10,120,.35)) saturate(1.1)}
+.logo .b{font-size:var(--b)}.logo .a{font-size:var(--a)}

@@ -1,0 +1,23 @@
+<!DOCTYPE html><meta charset="utf-8"><link rel="stylesheet" href="look.css"><link rel="stylesheet" href="sky.css"><style>
+body{width:100vw;height:100vh;background:#1c0a66}#s{position:absolute;inset:0}canvas{position:absolute;left:0;top:0}
+.cta{position:absolute;background:linear-gradient(#ffe95a,#ffb300);color:#1c0b52;border-radius:99px;border:.09em solid #1c0b52;box-shadow:0 .12em 0 #1c0b52;padding:.28em .8em .32em;white-space:nowrap}
+.tag{position:absolute;-webkit-text-stroke:.28em #1c0b52;paint-order:stroke fill;white-space:nowrap;text-align:center;line-height:1}
+.car{filter:drop-shadow(0 26px 22px rgba(20,0,70,.45)) saturate(1.2) contrast(1.05) brightness(1.1)}
+.ramp{filter:drop-shadow(0 22px 26px rgba(20,0,80,.45)) saturate(1.1)}
+</style><body><script>
+// heaven.html?v=icon|feature|wide|square|story : a car leaving the mega ramp for the heavens. &z=.6 shrinks the icon's subject for Android's cut-out shapes
+const q=new URLSearchParams(location.search),z=+q.get('z')||1,W=innerWidth,H=innerHeight;
+const I=(n,c,w,x,y,r=0,f='')=>`<img class="${c}" src="p/${n}" style="width:${w}px;left:${x}px;top:${y}px;transform:rotate(${r}deg) ${f}">`,cl=(n,w,x,y,f='')=>I(`cloud${n}.png`,'cl',w,x,y,0,f),ramp=(w,x,y,r=0)=>I('swoop.png','ramp',w,x,y,r),car=(w,x,y,r=0)=>I('up1.png','car',w,x,y,r),F='scaleX(-1)';
+const logo=(a,b,x,y,w)=>`<div class="logo" style="--a:${a}px;--b:${b}px;left:${x}px;top:${y}px;width:${w}px"><span class="a" d="SPACE">SPACE</span><span class="b" d="BUFFLUNGA">BUFFLUNGA</span></div>`,cta=(n,s)=>`<div class="cta" style="font-size:${n}px;${s};transform:rotate(-3deg)">PLAY FREE</div>`,T='<!--trail-->';
+// fl: flame trail as a curve (4 points) and its width
+const V={
+ icon:{x:700,y:210,s:1050,st:60,fl:[[60,1010],[170,890],[270,780],[395,650],84],h:cl(1,620,-190,330)+cl(2,520,700,560,F)+ramp(830,-150,330)+T+car(800,205,120,-8)+cl(3,1000,-420,850)+cl(2,620,560,820)+cl(3,1500,-240,985)},
+ feature:{x:760,y:150,s:760,st:90,fl:[[440,480],[510,410],[560,360],[628,308],36],h:I('planet.webp','',140,470,24)+cl(1,300,820,230)+cl(3,460,-120,350)+ramp(470,330,205)+T+car(400,565,60,-6)+cl(2,300,250,420)+cl(3,560,560,430)+logo(128,86,26,70,520)},
+ wide:{x:900,y:190,s:900,st:90,fl:[[540,610],[610,530],[680,465],[762,392],46],h:I('planet.webp','',170,570,40)+cl(1,340,960,330)+cl(3,560,-160,470)+ramp(580,410,265)+T+car(480,690,90,-6)+cl(2,360,330,520)+cl(3,700,640,540)+logo(150,101,30,60,610)+cta(52,'left:90px;top:330px')},
+ square:{x:690,y:470,s:900,st:90,fl:[[250,1050],[340,940],[420,850],[545,725],64],h:I('planet.webp','',210,30,390)+cl(1,440,-150,560)+cl(2,380,810,600,F)+ramp(720,-20,540)+T+car(660,370,350,-6)+cl(3,900,-420,890)+cl(2,560,600,840)+logo(212,143,90,34,900)+cta(66,'right:56px;bottom:46px')},
+ story:{x:680,y:800,s:1300,st:160,fl:[[60,1740],[200,1560],[330,1400],[490,1235],100],h:I('planet.webp','',330,40,560)+cl(1,560,-230,960)+cl(2,520,740,1090,F)+ramp(1060,-160,880)+T+car(940,240,650,-8)+cl(3,1300,-560,1560)+cl(2,840,480,1500)+cl(3,1900,-420,1640)+logo(255,172,20,110,1040)+`<div class="tag" style="font-size:88px;left:0;right:0;top:1560px;transform:rotate(-3deg)">HOW HIGH CAN YOU GO?</div>`+cta(96,'left:290px;top:1700px')}};
+const v=V[q.get('v')||'icon'];document.body.innerHTML=`<div class="heav" style="--x:${v.x}px;--y:${v.y}px;--s:${v.s}px"></div><canvas id="stars" width="${W}" height="${H}"></canvas><div class="beam" style="--x:${v.x}px;--y:${v.y}px;--s:${v.s}px"></div><div id="s" style="transform:${z<1?'translate(-50px,50px) ':''}scale(${z})">${v.h.replace(T,`<canvas id="t" width="${W}" height="${H}"></canvas>`)}</div>`;
+let r=77;const R=()=>(r=r*16807%2147483647)/2147483647,sg=stars.getContext('2d');sg.fillStyle='#fff';for(let i=0;i<v.st*3;i++){const x=R()*W,y=R()*H,d=Math.hypot(x-v.x,y-v.y)/v.s,a=Math.max(0,Math.min(1,(d-.45)*2.5)),k=(.4+R()*R()*3)*Math.min(W,H)/700;sg.globalAlpha=a*(.5+R()*.5);sg.beginPath();if(i%9==0){for(let j=0;j<8;j++){const m=j%2?k*.7:k*4,b=j*Math.PI/4;sg.lineTo(x+Math.cos(b)*m,y+Math.sin(b)*m)}}else sg.arc(x,y,k,0,7);sg.fill()}
+const g=t.getContext('2d'),[A,B,C,D,w]=v.fl,P=[];for(let i=0;i<=90;i++){const u=i/90,k=1-u,c=j=>k*k*k*A[j]+3*k*k*u*B[j]+3*k*u*u*C[j]+u*u*u*D[j];P.push([c(0),c(1),u])}
+for(const[c,m,b,o]of[['#ff2a6d',1,14,.6],['#ff6a13',.76,4,1],['#ffb51f',.52,3,1],['#fff6c0',.28,3,1]]){g.save();g.filter=`blur(${b*w/80}px)`;g.globalAlpha=o;g.fillStyle=c;g.beginPath();const e=s=>P.map(([x,y,u],i)=>{const n=P[Math.min(90,i+1)],p=P[Math.max(0,i-1)],a=Math.atan2(n[1]-p[1],n[0]-p[0]),h=w*m*Math.sin(Math.min(1,u*1.25+.03)*1.5708)*(1.15-u*.35)*s;return[x-Math.sin(a)*h,y+Math.cos(a)*h]});[...e(1),...e(-1).reverse()].forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.fill();g.restore()}
+</script>

@@ -63,7 +63,7 @@
     const giants = C.GIANTS.map(d => { const g = MODELS.giant(d); scene.add(g.root); return g; });
 
     // ramp
-    let rampG = null, pads = [], crowd = null; const banner = label('GIANT LEAP', { w: 1024, h: 220, size: 190, fg: '#ffd21f' });
+    let rampG = null, pads = [], crowd = null; const banner = label('SPACE BUFFLUNGA', { w: 1024, h: 220, size: 122, fg: '#ffd21f' });
     // light pillar that marks the next giant from far away
     const pil = (() => { const g = new T.CylinderGeometry(1, 1, 1, 24, 1, true).translate(0, .5, 0), c = [], p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = p.getY(i) > .5 ? 0 : 1; c.push(v, v, v); } g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: '#ffd86a', vertexColors: true, transparent: true, opacity: .34, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: false })); m.visible = false; m.frustumCulled = false; scene.add(m); return m; })(); let goalQ = null; const goal = q => { goalQ = q || null; };
     function setRamp(r) {
