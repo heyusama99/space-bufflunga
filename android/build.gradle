@@ -1,0 +1,55 @@
+plugins { id 'com.android.application' version '9.5.3' }
+
+def ads = new Properties(); file('ads.properties').withInputStream { ads.load(it) }
+def TEST = [interstitial: 'ca-app-pub-3940256099942544/1033173712', rewarded: 'ca-app-pub-3940256099942544/5224354917']
+def str = { '"' + it.trim() + '"' }
+
+android {
+  namespace 'com.flyhigh.giantleap'
+  compileSdk 36
+  buildToolsVersion '36.0.0'
+  defaultConfig {
+    applicationId 'com.flyhigh.giantleap' // can never change once the app is on Google Play
+    minSdk 26
+    targetSdk 36
+    versionCode 20                        // must go up by one for every upload
+    versionName '1.6.0'
+    manifestPlaceholders = [admobAppId: ads.app_id.trim()]
+  }
+  buildFeatures { buildConfig true }
+  buildTypes {
+    debug { // test builds always show Google's test ads: tapping your own real ads can get an AdMob account closed
+      buildConfigField 'String', 'INTERSTITIAL', str(TEST.interstitial)
+      buildConfigField 'String', 'REWARDED', str(TEST.rewarded)
+    }
+    release {
+      minifyEnabled true
+      shrinkResources true
+      proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard.pro'
+      buildConfigField 'String', 'INTERSTITIAL', str(ads.interstitial)
+      buildConfigField 'String', 'REWARDED', str(ads.rewarded)
+    }
+  }
+  sourceSets { main {
+    manifest.srcFile 'AndroidManifest.xml'
+    java.srcDirs = ['src']
+    res.srcDirs = ['res']
+    assets.srcDirs = ['build/www-assets']
+  } }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+  lint { checkReleaseBuilds false }
+}
+
+dependencies {
+  implementation 'com.google.android.gms:play-services-ads:25.6.0'
+  implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
+}
+
+// Newer, matching versions of the small libraries the ads library pulls in.
+configurations.configureEach {
+  if (it.name.endsWith('Classpath')) resolutionStrategy.eachDependency { d ->
+    def v = ['androidx.webkit': '1.14.0', 'androidx.lifecycle': '2.6.2', 'androidx.arch.core': '2.2.0', 'androidx.activity': '1.11.0', 'androidx.savedstate': '1.2.1', 'androidx.startup': '1.1.1', 'androidx.versionedparcelable': '1.1.1', 'androidx.core': '1.13.0', 'androidx.collection': '1.1.0'][d.requested.group]
+    if (d.requested.name == 'core-viewtree') v = '1.0.0'
+    if (v) d.useVersion(v)
+  }
+}

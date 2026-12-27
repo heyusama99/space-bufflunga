@@ -10,3 +10,5 @@ android/GiantLeap.aab
 android/GiantLeap.apk
 android/build/
 build/
+android/build/
+android/.gradle/

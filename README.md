@@ -32,7 +32,7 @@ The higher you fall from, the higher you bounce. Falls from 3,000 m and up never
 - `js/`: game code (`game.js` loop and screens, `core.js` physics and balance, `world.js` and `land.js` scenery, `models.js` objects, `audio.js` sound, `gestures.js` touch and tilt)
 - `models/`: 3D models, packed into `pack1.json` and `pack2.json` by `tools/pack.py`
 - `audio/`: sounds and music, built by `tools/sounds.py`
-- `android/`: the Android app. `android/build.sh` builds `GiantLeap.apk` with the Android SDK (no Gradle needed)
+- `android/`: the Android app. `android/build.sh` builds `GiantLeap.apk` and `GiantLeap.aab` with Gradle. Ads (Google AdMob) are only in the Android app: `android/ads.properties` holds the IDs, `Ads.java` loads them and `adBreak` in `js/game.js` decides when one may show
 - `tools/`: scripts used to fetch, shrink and pack assets, plus test helpers
 
 ## Credits

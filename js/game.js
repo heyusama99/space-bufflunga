@@ -317,7 +317,17 @@
     mode = 'air'; g.top = 0; c.climb = false; c.vx = c.v * Math.cos(ramp.up); c.vy = c.v * Math.sin(ramp.up); c.x = 0; c.y = ramp.lip; c.w = 0; fresh = {}; g.lipT = .1; g.flame = .5; g.lip = .55; SND.blast(); bump(1.1);
     if (g.mul) applyBoost(); const up = C.launchClimb(c.vy); if (up) { blastOff(up.dy, up.T); g.blast.ease = .45; g.kick = 2; flash(.4); bump(1.3); W.fx.puff(c.x - 4, c.y, c.z, '#ff6a13', 18, 3, 40); } if (g.judged) W.fx.puff(c.x, c.y, c.z, '#ffffff', 6, .8, 9);
   }
-  function endRun() {
+  // ---------- ads, only in the Android app (android/src/.../Ads.java). Nothing ever shows during a run or when starting one:
+  // a full-screen ad may come after a run has ended, at most every third run and 2.5 minutes apart, and never in a player's
+  // first three runs. Doubling the coins is always the player's own choice.
+  const AD = window.AdsApp || null, ads = { runs: 0, at: performance.now(), next: null, won: 0 };
+  const adReady = k => { try { return !!AD && !real && !sandbox && AD.ready(k); } catch { return false; } };
+  function adBreak(next) { ads.runs++; if (save.runs < 4 || ads.runs < 3 || performance.now() - ads.at < 150000 || !adReady('full')) return next(); ads.next = next; SND.sleep(true); AD.show('full'); }
+  function adDone(kind, earned) {
+    SND.sleep(false); if (kind === 'full') { ads.runs = 0; ads.at = performance.now(); const f = ads.next; ads.next = null; if (f) f(); return; }
+    if (!earned || !ads.won) return; const n = ads.won; ads.won = 0; ads.runs = 0; ads.at = performance.now(); save.coins += n; store(); coinsUI(); $('rt').textContent = fmt(n * 2); $('x2').hidden = true; SND.win();
+  }
+  function endRun(quick) {
     if (mode === 'done' || mode === 'home') return; mode = 'done'; g.endAt = performance.now(); SND.engine(false, 0);
     const dist = Math.max(0, g.best), all = dist + Math.round(g.far || 0), L = []; const add = (t, n) => { if (n > 0) L.push([t, Math.round(n)]); };
     if (!g.landed) g.trick += Math.round(g.bank * .5), g.bank = 0;
@@ -334,7 +344,9 @@
     L.length = 0;
     $('rl').replaceChildren(...L.map(([t, n]) => { const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span'); a.textContent = t; b.textContent = fmt(n); li.append(a, b); return li; })); $('rt').textContent = fmt(tot);
     $('run').hidden = true; chipsClear(); document.body.classList.remove('playing'); coinsUI();
-    setTimeout(() => { if (mode === 'done') { $('result').hidden = false; if (!touch) $('rr').focus({ preventScroll: true }); } }, g.newly.length ? 700 : 350);
+    ads.won = real || sandbox ? 0 : tot; $('x2').hidden = true;
+    if (!quick) setTimeout(() => { if (mode === 'done') adBreak(() => { if (mode !== 'done') return; g.endAt = performance.now(); $('x2').hidden = !(tot > 0 && adReady('reward')); $('result').hidden = false; if (!touch) $('rr').focus({ preventScroll: true }); }); }, g.newly.length ? 900 : 600);
+    else $('result').hidden = false;
   }
   function leave(next) { $('result').hidden = true; if (!real && save.seen < save.cleared && save.cleared < C.GIANTS.length) { save.seen = save.cleared; store(); reveal(save.cleared, next); } else next(); }
   function reveal(i, next) {
@@ -642,16 +654,18 @@
   $('prev').onclick = () => cyc(-1); $('next').onclick = () => cyc(1);
   $('carBtn').onclick = () => { const k = C.CARS.find(x => x.id === view); SND.init(); if (!save.owned.includes(k.id)) { if (k.need > save.cleared || save.coins < k.price) return; save.coins -= k.price; save.owned.push(k.id); SND.win(); } else SND.click(); save.car = k.id; store(); setup(); W.fx.confetti(c.x + 2, c.y + 2, c.z, 0); home(); };
   const retune = () => { SND.init(); SND.buy(); const id = view; setup(); view = id; showCar(id); place(0); home(); };
+  $('x2').onclick = () => { if (!ads.won || !adReady('reward')) { $('x2').hidden = true; return; } SND.sleep(true); AD.show('reward'); };
+  $('adch').onclick = () => { if (AD) AD.privacy(); };
   $('drive').onclick = play; $('rr').onclick = e => e.preventDefault(); $('rg').onclick = () => leave(toHome); 
   const showMute = () => { $('mute').textContent = save.mute ? 'Sounds: off' : 'Sounds: on'; $('music').textContent = save.music ? 'Music: on' : 'Music: off'; const t = GESTURES.tilt.ok; $('tiltBtn').hidden = !t; $('tkt').hidden = $('tks').hidden = !t; $('tiltBtn').textContent = save.tilt === false ? 'Tilt: off' : 'Tilt: on'; };
   $('mute').onclick = () => { save.mute = !save.mute; store(); SND.init(); SND.mute(save.mute); showMute(); $('mute').blur(); }; SND.mute(save.mute);
   $('music').onclick = () => { save.music = !save.music; store(); SND.init(); SND.tunes(save.music); showMute(); $('music').blur(); }; SND.tunes(save.music);
   $('tiltBtn').onclick = () => { save.tilt = save.tilt === false; store(); showMute(); GESTURES.tilt.centre(); };
   $('faceBtn').onclick = () => { SND.init(); SND.click(); sheet('brief', $('brief').classList.contains('off')); }; $('styleBtn').onclick = () => { SND.init(); SND.click(); sheet('style', $('style').classList.contains('off')); };
-  const pause = p => { paused = p; showMute(); if (!p) GESTURES.tilt.centre(); $('pause').hidden = !p; $('restart').hidden = !['ramp', 'air', 'ground'].includes(mode); if (p) SND.engine(false, 0); armed = false; $('wipe').textContent = 'Erase progress'; }; let armed = false;
+  const pause = p => { paused = p; showMute(); if (!p) GESTURES.tilt.centre(); $('pause').hidden = !p; $('adch').hidden = !(AD && AD.choices()); $('restart').hidden = !['ramp', 'air', 'ground'].includes(mode); if (p) SND.engine(false, 0); armed = false; $('wipe').textContent = 'Erase progress'; }; let armed = false;
   $('pbtn').onclick = () => { pause(!paused); $('pbtn').blur(); }; $('resume').onclick = () => pause(false);
   // Pays out the run so far, then goes straight back to the top of the ramp with the same car and card.
-  $('restart').onclick = () => { const card = deal, had = save.coins; pause(false); endRun(); const won = save.coins - had; leave(() => { drive(card); if (won > 0 && !real) pop('+' + fmt(won) + ' coins'); }); };
+  $('restart').onclick = () => { const card = deal, had = save.coins; pause(false); endRun(true); const won = save.coins - had; leave(() => { drive(card); if (won > 0 && !real) pop('+' + fmt(won) + ' coins'); }); };
   $('wipe').onclick = () => { if (!armed) { armed = true; $('wipe').textContent = 'Tap again to erase'; return; } const m = save.mute, mu = save.music; real = null; sandbox = false; save = C.newSave(); save.mute = m; save.music = mu; store(); pause(false); $('result').hidden = $('reveal').hidden = true; toHome(); };
 
   // ---------- input
@@ -678,7 +692,7 @@
       if (x) trick('r', x); else trick('f', y < 0 ? -1 : 1);
     },
   });
-  $('result').addEventListener('click', e => { if (e.target.closest('#rg') || performance.now() - (g.endAt || 0) < 700) return; leave(play); });
+  $('result').addEventListener('click', e => { if (e.target.closest('#rg, #x2') || performance.now() - (g.endAt || 0) < 700) return; leave(play); });
   { let y0 = null; const R = $('result'); R.addEventListener('pointerdown', e => { y0 = e.clientY; }); R.addEventListener('pointerup', e => { if (y0 == null) return; const d = e.clientY - y0; y0 = null; if (d < -60) leave(play); else if (d > 60) leave(toHome); }); }
   function trick(k, s) { if (mode !== 'air' || c.crashed) return; const a = g.auto; if (a && a.k === k && a.s === s) { if (performance.now() - a.at > 160) { a.n = Math.min(3, a.n + 1); a.at = performance.now(); } return; } if (a && a.r < 1 && performance.now() - a.at < 160) return; g.auto = { k, s, r: 0, n: 1, at: performance.now() }; vib(15); }
   { const hold = (id, on, off) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); try { b.setPointerCapture(e.pointerId); } catch (_) {} b.classList.add('on'); SND.init(); on(); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, () => { b.classList.remove('on'); if (off) off(); }); };
@@ -702,5 +716,5 @@
 
   const start = d => { GESTURES.tilt.start(); SND.load('audio/'); load(d && d.save); $('boot').classList.add('go'); setTimeout(() => $('boot').remove(), 800); toHome(); if (!save.runs && !save.cleared) reveal(0, toHome); W.warm(); requestAnimationFrame(loop); requestAnimationFrame(() => requestAnimationFrame(() => console.info('Giant Leap ready in ' + (performance.now() / 1000).toFixed(1) + ' s'))); };
   const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ save: real || save })); if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);
-  window.GAME = { rocket, dropBomb, blastOff, enterHole: i => enterHole(lay(HEIGHTS.HOLES[i].k, c.x, c.y, c.z)), home, sleep(on) { SND.sleep(on); if (on && (mode === 'ramp' || mode === 'air' || mode === 'ground')) pause(true); }, trick, K, ride: k => ride(lay(k, c.x, c.y, c.z)), addMo: n => addMo(n), get guest() { return guest; }, callGuest: k => { dropGuest(); callGuest(GUESTS.find(d => d.k === k)); }, dropGuest, pop, showCar, frame, keys, down, openGift: i => openGift(null, i), meteor, play, choose, back() { if (!$('cards').hidden) { $('cards').hidden = true; toHome(); return true; } if (paused) { pause(false); return true; } if (mode === 'ramp' || mode === 'air' || mode === 'ground') { pause(true); return true; } if (mode === 'done') { $('result').hidden = true; toHome(); return true; } if (mode === 'reveal') { endReveal(); return true; } return false; }, drive: card => { view = save.car; drive(card); }, toHome, endRun, reveal, get c() { return c; }, get g() { return g; }, get mode() { return mode; }, get save() { return save; }, set save(s) { save = s; }, get ramp() { return ramp; }, W, props, setPaused: p => { paused = p; }, setup };
+  window.GAME = { adDone, rocket, dropBomb, blastOff, enterHole: i => enterHole(lay(HEIGHTS.HOLES[i].k, c.x, c.y, c.z)), home, sleep(on) { SND.sleep(on); if (on && (mode === 'ramp' || mode === 'air' || mode === 'ground')) pause(true); }, trick, K, ride: k => ride(lay(k, c.x, c.y, c.z)), addMo: n => addMo(n), get guest() { return guest; }, callGuest: k => { dropGuest(); callGuest(GUESTS.find(d => d.k === k)); }, dropGuest, pop, showCar, frame, keys, down, openGift: i => openGift(null, i), meteor, play, choose, back() { if (!$('cards').hidden) { $('cards').hidden = true; toHome(); return true; } if (paused) { pause(false); return true; } if (mode === 'ramp' || mode === 'air' || mode === 'ground') { pause(true); return true; } if (mode === 'done') { $('result').hidden = true; toHome(); return true; } if (mode === 'reveal') { endReveal(); return true; } return false; }, drive: card => { view = save.car; drive(card); }, toHome, endRun, reveal, get c() { return c; }, get g() { return g; }, get mode() { return mode; }, get save() { return save; }, set save(s) { save = s; }, get ramp() { return ramp; }, W, props, setPaused: p => { paused = p; }, setup };
 }

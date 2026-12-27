@@ -1,0 +1,14 @@
+@import url(../../fonts/fonts.css);
+*{margin:0;box-sizing:border-box}body{overflow:hidden;position:relative;font-family:'Lilita One';color:#fff}
+img{position:absolute;display:block}.abs{position:absolute}
+.rays{position:absolute;inset:-40%;background:repeating-conic-gradient(from 5deg at var(--rx,50%) var(--ry,50%),rgba(255,255,255,var(--ro,.13)) 0 6deg,transparent 6deg 16deg);-webkit-mask:radial-gradient(circle at var(--rx,50%) var(--ry,50%),#000 10%,transparent 70%)}
+/* the logo: slanted, fat outline, solid 3D depth */
+.logo{position:absolute;line-height:.82;letter-spacing:.01em;text-align:center;transform:rotate(-5deg) skewX(-5deg)}
+.logo span{display:block;position:relative;color:transparent}
+.logo span::before{content:attr(d);position:absolute;inset:0;-webkit-text-stroke:.2em #1c0b52;color:#1c0b52;paint-order:stroke;text-shadow:0 .03em #1c0b52,0 .06em #1c0b52,0 .09em #1c0b52,0 .12em #1c0b52,0 .2em .12em rgba(10,0,50,.45)}
+.logo span::after{content:attr(d);position:absolute;inset:0;background:linear-gradient(#fffbd0 12%,#ffe02e 45%,#ff9d0a 78%,#ff6a13);-webkit-background-clip:text;color:transparent}
+.logo span+span::after{background:linear-gradient(#fff 15%,#d9fbff 45%,#5fe0ff 85%);-webkit-background-clip:text}
+.cap{position:absolute;left:0;right:0;text-align:center;line-height:.92;transform:rotate(-3deg)}
+.cap b{font-weight:400;display:block;-webkit-text-stroke:26px #1c0b52;paint-order:stroke fill;filter:drop-shadow(0 12px 0 #1c0b52)}
+.cap .y{color:#ffe02e}
+.drop{filter:drop-shadow(0 30px 26px rgba(20,0,60,.5)) saturate(1.12) contrast(1.05)}

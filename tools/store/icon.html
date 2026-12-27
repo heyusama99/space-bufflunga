@@ -1,0 +1,16 @@
+<!DOCTYPE html><meta charset="utf-8"><style>
+*{margin:0;box-sizing:border-box}body{width:1024px;height:1024px;overflow:hidden;position:relative;background:#3b12b8}
+.bg{position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,#fffbd6 0,#a6fbff 16%,#2fd4ff 34%,#1f86ff 55%,#3b35e6 78%,#2a0f9e 100%)}
+.rays{position:absolute;inset:-30%;background:repeating-conic-gradient(from 6deg at 50% 45%,rgba(255,255,255,.2) 0 7deg,transparent 7deg 18deg);-webkit-mask:radial-gradient(circle at 50% 45%,transparent 12%,#000 30%,transparent 72%)}
+#s{position:absolute;inset:0;transform-origin:50% 50%}img,canvas{position:absolute}
+.gary{width:1190px;left:-190px;top:-30px;filter:drop-shadow(0 0 34px rgba(255,255,220,.95)) saturate(1.12) contrast(1.05)}
+.car{width:850px;left:142px;top:462px;transform:rotate(-11deg);filter:drop-shadow(0 26px 22px rgba(40,0,70,.55)) saturate(1.2) contrast(1.06) brightness(1.1)}
+.v{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,transparent 58%,rgba(20,0,80,.5) 100%)}
+</style><div class="bg"></div><div class="rays"></div><div id="s"><img class="gary" src="p/gary.png"><canvas id="t" width="1700" height="1700" style="left:-338px;top:-338px"></canvas><img class="car" src="p/midas.png"></div><div class="v"></div>
+<script>const q=new URLSearchParams(location.search),z=+q.get('z')||1;s.style.transform=`scale(${z})`;
+// flame trail sweeping up from the lower left into the back of the car
+const g=t.getContext('2d');g.translate(338,338);g.globalCompositeOperation='source-over';
+const P=[];for(let i=0;i<=80;i++){const u=i/80;P.push([-420+u*690,1330-u*405+Math.sin(u*3.14)*50,u])}
+const band=(c,w,b,o)=>{g.save();g.filter=`blur(${b}px)`;g.globalAlpha=o;g.fillStyle=c;g.beginPath();P.forEach(([x,y,u],i)=>{const h=w*(1.25-u*.75);i?g.lineTo(x+h*.35,y-h):g.moveTo(x+h*.35,y-h)});[...P].reverse().forEach(([x,y,u])=>{const h=w*(1.25-u*.75);g.lineTo(x-h*.35,y+h)});g.fill();g.restore()};
+band('#ff2a6d',130,22,.7);band('#ff6a13',96,5,1);band('#ffb51f',66,4,1);band('#fff0a0',36,4,1);
+</script>

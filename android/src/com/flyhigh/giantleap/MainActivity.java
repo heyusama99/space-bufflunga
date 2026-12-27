@@ -12,10 +12,11 @@ import android.view.WindowManager;
 import android.webkit.*;
 import java.io.InputStream;
 
-/** Full-screen window that runs the game from files inside the app. It needs no internet connection. */
+/** Full-screen window that runs the game from files inside the app. Only the ads use the internet. */
 public class MainActivity extends Activity {
   private static final String HOST = "giantleap.localhost";
   private WebView web;
+  private Ads ads;
 
   @Override protected void onCreate(Bundle state) {
     super.onCreate(state);
@@ -59,6 +60,7 @@ public class MainActivity extends Activity {
     });
     setContentView(web);
     if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
+    ads = new Ads(this, web); web.addJavascriptInterface(ads.new Bridge(), "AdsApp");
     web.loadUrl("https://" + HOST + "/");
   }
 
@@ -80,5 +82,5 @@ public class MainActivity extends Activity {
   }
   @Override protected void onPause() { super.onPause(); web.evaluateJavascript("window.GAME&&GAME.sleep&&GAME.sleep(true)", null); web.onPause(); }
   @Override protected void onResume() { super.onResume(); web.onResume(); web.evaluateJavascript("window.GAME&&GAME.sleep&&GAME.sleep(false)", null); }
-  @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
+  @Override protected void onDestroy() { ads.close(); web.destroy(); super.onDestroy(); }
 }
