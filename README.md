@@ -10,7 +10,7 @@ Bombs you buy with coins, warp holes through another dimension that spit you out
 
 ## Play
 
-- **Android:** download the APK from the [latest release](../../releases/latest) (it may be older than this code, from when the game was called Giant Leap) and open it on your phone (allow installs from this source when asked).
+- **Android:** download the APK from the [latest release](../../releases/latest) and open it on your phone (allow installs from this source when asked).
 - **Browser:** serve this folder with any static web server and open `index.html`, for example `python3 -m http.server` and then `http://localhost:8000`.
 
 ## Controls (touch)
